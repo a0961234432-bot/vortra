@@ -1,0 +1,13 @@
+[package]
+name = "vortra-core"
+version.workspace = true
+edition.workspace = true
+license = "MIT OR Apache-2.0"
+description = "Pure f64 aerospace domain core, VBM1 mesh invariants, and single-source schemas for Vortra (zero GPL dependencies)."
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+schemars.workspace = true
+ts-rs.workspace = true

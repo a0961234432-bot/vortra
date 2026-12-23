@@ -1,0 +1,2406 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark" data-density="compact">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vortra v3.8 — Progressive Disclosure, Zero-Clamp Handles, Mode 2 Test Bench &amp; Studio PBR</title>
+<style>
+  /* ==========================================================================
+     Vortra v3.8 — Cool Blue-Slate Industrial + Studio Calm (Visual North Star)
+     14 Canonical Semantic Tokens + 3-Mode Progressive Disclosure + Mode 2 Bench
+     ========================================================================== */
+  :root, [data-theme="dark"] {
+    --bg-canvas: #101319;
+    --bg-surface: rgba(19, 23, 31, 0.78);
+    --bg-hud: var(--bg-surface);
+    --bg-hud-solid: #171B24;
+    --bg-elevated: rgba(30, 36, 48, 0.90);
+    --bg-hover: rgba(45, 54, 71, 0.92);
+    --bg-input: #0E1117;
+
+    --border-subtle: rgba(148, 163, 184, 0.14);
+    --border-strong: rgba(148, 163, 184, 0.30);
+
+    --text-primary: #E8ECF4;
+    --text-secondary: #A0AAB8;
+    --text-muted: #6E7A8C;
+
+    --accent-primary: #3B82F6;
+    --accent-contrast: #FFFFFF;
+    --accent-hover: #2563EB;
+    --accent-soft: rgba(59, 130, 246, 0.18);
+    --accent-border: rgba(59, 130, 246, 0.55);
+
+    --status-ok: #22C55E;
+    --status-ok-bg: rgba(34, 197, 94, 0.15);
+    --status-warn: #F59E0B;
+    --status-warn-bg: rgba(245, 158, 11, 0.15);
+    --status-danger: #EF4444;
+    --status-danger-bg: rgba(239, 68, 68, 0.16);
+    --status-info: #38BDF8;
+    --status-info-bg: rgba(56, 189, 248, 0.15);
+
+    --font-ui: "Segoe UI", "Microsoft JhengHei", "Noto Sans TC", "Noto Sans CJK TC", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, "Liberation Mono", "Courier New", monospace;
+    --r-sm: 2px; --r-md: 4px; --r-lg: 6px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100vw; height: 100vh; overflow: hidden;
+    background: var(--bg-canvas); color: var(--text-primary);
+    font-family: var(--font-ui); font-size: 12px; line-height: 1.38;
+    user-select: none; -webkit-font-smoothing: antialiased;
+  }
+  input, select, pre, code { user-select: text; }
+  .mono, code, pre { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 1px solid var(--accent-primary); outline-offset: 1px; }
+
+  .stage {
+    position: relative; width: 100vw; height: 100vh; overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #1A202C 0%, #101319 100%);
+    transition: background 0.25s ease;
+  }
+  .stage.pbr-mode {
+    background: radial-gradient(circle at 50% 38%, #262D3B 0%, #12151C 72%, #0C0E13 100%);
+  }
+
+  #viewport3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  #viewport3d.pull-hover { cursor: ew-resize; }
+  #viewport3d:active { cursor: grabbing; }
+
+  .hud { background: var(--bg-hud); border: 1px solid var(--border-subtle); border-radius: var(--r-md); backdrop-filter: blur(8px); }
+  .hbtn {
+    display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 8px;
+    border-radius: var(--r-md); border: 1px solid transparent; background: transparent;
+    color: var(--text-secondary); font-family: var(--font-ui); font-size: 11.5px; cursor: pointer; white-space: nowrap;
+  }
+  .hbtn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-primary); border-color: var(--border-subtle); }
+  .hbtn:disabled { opacity: 0.36; cursor: not-allowed; }
+  .hbtn.active { background: var(--accent-soft); border-color: var(--accent-border); color: #93C5FD; font-weight: 700; }
+  .hbtn.solid { background: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary); }
+  .hbtn.primary { background: var(--accent-primary); border-color: var(--accent-primary); color: #fff; font-weight: 700; }
+  .hbtn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+  .mini-btn {
+    height: 21px; padding: 0 6px; border-radius: var(--r-sm);
+    border: 1px solid var(--border-subtle); background: var(--bg-elevated);
+    color: var(--text-secondary); font-size: 10.5px; font-family: var(--font-ui); cursor: pointer; white-space: nowrap;
+  }
+  .mini-btn:hover { color: var(--text-primary); border-color: var(--border-strong); }
+  .mini-btn.active { background: var(--accent-soft); border-color: var(--accent-border); color: #93C5FD; font-weight: 700; }
+
+  .v-sep { width: 1px; height: 16px; background: var(--border-subtle); margin: 0 2px; flex-shrink: 0; }
+  .kbd { font-family: var(--font-mono); font-size: 9.5px; padding: 1px 4px; border: 1px solid var(--border-strong); border-radius: 2px; color: var(--text-muted); background: var(--bg-input); }
+
+  /* Top-Left Command Cluster */
+  .hud-tl { position: absolute; top: 10px; left: 10px; z-index: 30; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  .cat-bar { display: flex; align-items: center; gap: 3px; padding: 3px 5px; }
+  .brand-pill { display: inline-flex; align-items: center; gap: 5px; padding: 0 6px 0 3px; font-weight: 700; font-size: 12px; color: var(--text-primary); }
+  .brand-sq { width: 18px; height: 18px; border-radius: 3px; background: var(--accent-primary); color: #fff; display: grid; place-items: center; font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; }
+
+  .dropdown-wrap { position: relative; }
+  .dropdown-menu { display: none; position: absolute; top: 30px; left: 0; min-width: 225px; padding: 4px; z-index: 50; }
+  .dropdown-menu.open { display: block; }
+  .dd-item { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 6px 8px; border: none; background: transparent; color: var(--text-primary); font-family: var(--font-ui); font-size: 11.5px; border-radius: 3px; cursor: pointer; text-align: left; }
+  .dd-item:hover { background: var(--accent-primary); color: #fff; }
+  .dd-sep { height: 1px; background: var(--border-subtle); margin: 3px 4px; }
+
+  .history-pop { display: none; position: absolute; top: 38px; left: 0; width: 295px; max-height: 280px; padding: 8px; z-index: 50; flex-direction: column; gap: 6px; }
+  .history-pop.open { display: flex; }
+  .hist-list { overflow-y: auto; display: flex; flex-direction: column; gap: 2px; max-height: 210px; }
+  .hist-item { display: flex; align-items: center; justify-content: space-between; padding: 5px 7px; border-radius: 3px; border: 1px solid transparent; background: transparent; color: var(--text-secondary); font-size: 11px; cursor: pointer; text-align: left; width: 100%; font-family: var(--font-ui); }
+  .hist-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .hist-item.current { background: var(--accent-soft); border-color: var(--accent-border); color: var(--text-primary); font-weight: 700; }
+
+  .mode-strip { display: flex; align-items: center; gap: 3px; padding: 3px 5px; flex-wrap: nowrap; }
+
+  /* Top-Center KPI Telemetry Bar (zero overlap with hud-tl) */
+  .hud-tc {
+    position: absolute; top: 10px; left: 524px; z-index: 25;
+    display: flex; align-items: stretch; padding: 2px 4px; gap: 2px;
+    max-width: calc(100vw - 632px); overflow-x: auto;
+  }
+  .kpi-chip { display: flex; flex-direction: column; justify-content: center; padding: 2px 8px; border: none; border-radius: 3px; background: transparent; color: inherit; font-family: inherit; cursor: pointer; text-align: left; min-width: 72px; flex-shrink: 0; }
+  .kpi-chip:hover { background: var(--bg-hover); }
+  .kpi-c-top { display: flex; align-items: center; justify-content: space-between; gap: 5px; font-size: 10px; color: var(--text-secondary); }
+  .kpi-c-val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+  .dot-st { width: 6px; height: 6px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .dot-st.ok { background: var(--status-ok); } .dot-st.warn { background: var(--status-warn); } .dot-st.danger { background: var(--status-danger); }
+
+  /* Top-Right ViewCube + Live Telemetry */
+  .hud-tr { position: absolute; top: 10px; right: 10px; z-index: 30; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .viewcube { padding: 4px; display: grid; grid-template-columns: repeat(3, 25px); gap: 2px; }
+  .vc-btn { height: 22px; border: 1px solid var(--border-subtle); background: var(--bg-elevated); color: var(--text-secondary); font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; cursor: pointer; border-radius: 2px; display: grid; place-items: center; }
+  .vc-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .vc-btn.active { background: var(--accent-primary); border-color: var(--accent-primary); color: #fff; }
+  .vc-empty { visibility: hidden; }
+
+  .telemetry-card { width: 226px; padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; }
+  .tel-hdr { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; font-weight: 700; color: var(--text-secondary); padding-bottom: 4px; border-bottom: 1px solid var(--border-subtle); }
+  .tel-grid { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; font-size: 11px; }
+  .tel-k { color: var(--text-secondary); }
+  .tel-v { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+
+  .heat-legend { width: 226px; padding: 6px 9px; font-family: var(--font-mono); font-size: 9.5px; color: var(--text-secondary); }
+  .heat-bar { height: 7px; margin: 4px 0 2px; border-radius: 1px; background: linear-gradient(90deg, #1D4ED8 0%, #38BDF8 30%, #22C55E 55%, #F59E0B 80%, #EF4444 100%); }
+  .heat-ticks { display: flex; justify-content: space-between; font-size: 8.5px; color: var(--text-muted); }
+
+  /* Right-Edge Quick Launcher */
+  .right-rail { position: absolute; right: 10px; top: 53%; transform: translateY(-50%); z-index: 28; display: flex; flex-direction: column; gap: 4px; padding: 4px; }
+  .rail-btn { padding: 5px 7px; border-radius: 3px; border: 1px solid transparent; background: transparent; color: var(--text-secondary); font-size: 11px; font-family: var(--font-ui); cursor: pointer; text-align: right; white-space: nowrap; }
+  .rail-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .rail-btn.active { background: var(--accent-soft); border-color: var(--accent-border); color: #93C5FD; font-weight: 700; }
+
+  /* Slide-Out Analysis Drawer */
+  .analysis-drawer { display: none; position: absolute; top: 54px; right: 10px; bottom: 112px; width: 430px; z-index: 38; flex-direction: column; overflow: hidden; }
+  .analysis-drawer.open { display: flex; }
+  .drawer-hdr { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 9px; background: var(--bg-elevated); border-bottom: 1px solid var(--border-subtle); flex-shrink: 0; }
+  .dock-tabs { display: flex; align-items: center; gap: 1px; padding: 0 4px; height: 28px; background: rgba(14, 17, 23, 0.8); border-bottom: 1px solid var(--border-subtle); flex-shrink: 0; }
+  .dtab { height: 27px; padding: 0 6px; border: none; border-bottom: 2px solid transparent; background: transparent; color: var(--text-secondary); font-size: 11px; font-family: var(--font-ui); cursor: pointer; white-space: nowrap; }
+  .dtab:hover { color: var(--text-primary); }
+  .dtab.active { color: var(--text-primary); font-weight: 700; border-bottom-color: var(--accent-primary); }
+  .dock-body { flex: 1; min-height: 0; padding: 8px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+  .canvas-box { position: relative; flex: 1; min-height: 170px; background: #101319; border: 1px solid var(--border-subtle); border-radius: 4px; overflow: hidden; }
+  .canvas-box canvas { display: block; width: 100%; height: 100%; }
+  .scroll-box { flex: 1; min-height: 0; overflow-y: auto; background: #101319; border: 1px solid var(--border-subtle); border-radius: 4px; }
+
+  .data-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .data-table th { text-align: left; padding: 5px 7px; background: var(--bg-elevated); color: var(--text-secondary); font-weight: 700; font-size: 10px; border-bottom: 1px solid var(--border-subtle); position: sticky; top: 0; }
+  .data-table td { padding: 5px 7px; border-bottom: 1px solid var(--border-subtle); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .data-table td:first-child { font-family: var(--font-ui); color: var(--text-primary); }
+  .pill { font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; padding: 1px 4px; border-radius: 2px; white-space: nowrap; }
+  .pill.ok { color: var(--status-ok); background: var(--status-ok-bg); }
+  .pill.warn { color: var(--status-warn); background: var(--status-warn-bg); }
+  .d-pos { color: var(--status-ok); } .d-neg { color: var(--status-danger); } .d-neu { color: var(--text-muted); }
+
+  /* Bottom Multi-Layer Floating Dock */
+  .bottom-dock { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 32; display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: calc(100vw - 24px); }
+  .body-popover { display: none; width: 410px; max-width: calc(100vw - 32px); padding: 10px 12px; flex-direction: column; gap: 8px; }
+  .body-popover.open { display: flex; }
+  .bp-hdr { display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 12px; padding-bottom: 5px; border-bottom: 1px solid var(--border-subtle); }
+  .param-row { display: flex; flex-direction: column; gap: 3px; }
+  .param-lbl { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary); }
+  .param-ctrl { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 8px; align-items: center; }
+  input[type="range"] { width: 100%; accent-color: var(--accent-primary); cursor: pointer; height: 4px; }
+  .smart-input { width: 100%; height: 24px; padding: 0 6px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 3px; color: var(--text-primary); font-family: var(--font-mono); font-size: 11px; text-align: right; }
+  .smart-input.redline { border-color: var(--status-danger); color: #FCA5A5; }
+
+  .sim-bar { display: flex; align-items: center; gap: 5px; padding: 4px 8px; flex-wrap: nowrap; white-space: nowrap; }
+  .sim-tag { font-family: var(--font-mono); font-size: 10px; font-weight: 700; color: var(--text-muted); padding: 0 3px; letter-spacing: 0.05em; }
+  .select-hud { height: 23px; padding: 0 5px; background: var(--bg-input); color: var(--text-primary); border: 1px solid var(--border-subtle); border-radius: 3px; font-family: var(--font-mono); font-size: 10.5px; cursor: pointer; }
+  .precision-badge { display: inline-flex; align-items: center; gap: 4px; height: 23px; padding: 0 7px; border-radius: 2px; font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; border: 1px solid transparent; }
+  .precision-badge.est { color: var(--status-warn); background: var(--status-warn-bg); border-color: rgba(245,158,11,0.35); }
+  .precision-badge.verified { color: var(--status-ok); background: var(--status-ok-bg); border-color: rgba(34,197,94,0.35); }
+  .precision-badge.solving { color: var(--status-info); background: var(--status-info-bg); border-color: rgba(56,189,248,0.35); }
+
+  .timeline-bar { display: flex; align-items: center; gap: 5px; padding: 4px 8px; overflow-x: auto; max-width: calc(100vw - 24px); }
+  .body-pill { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; border-radius: 3px; border: 1px solid var(--border-subtle); background: var(--bg-elevated); color: var(--text-primary); font-size: 11px; font-family: var(--font-ui); cursor: pointer; white-space: nowrap; }
+  .body-pill:hover { border-color: var(--border-strong); background: var(--bg-hover); }
+  .body-pill.active { border-color: var(--accent-primary); background: var(--accent-soft); font-weight: 700; }
+  .bp-swatch { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+
+  /* Bottom-Left Worker & Console */
+  .hud-bl { position: absolute; left: 10px; bottom: 10px; z-index: 30; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+  .console-pop { display: none; width: 470px; height: 190px; flex-direction: column; overflow: hidden; }
+  .console-pop.open { display: flex; }
+  .console-body { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 8px; background: #0E1117; font-family: var(--font-mono); font-size: 10.5px; line-height: 1.48; }
+  .log-line { display: flex; gap: 6px; }
+  .log-ts { color: var(--text-muted); flex-shrink: 0; } .log-info { color: var(--status-info); } .log-ok { color: var(--status-ok); } .log-warn { color: var(--status-warn); } .log-err { color: var(--status-danger); font-weight: 700; }
+  .worker-pill { display: flex; align-items: center; gap: 8px; padding: 4px 9px; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-secondary); cursor: pointer; }
+  .sdot { width: 7px; height: 7px; border-radius: 50%; background: var(--status-ok); display: inline-block; }
+  .sdot.solving { background: var(--status-info); } .sdot.error { background: var(--status-danger); }
+
+  .failfast-banner { display: none; position: absolute; top: 58px; left: 50%; transform: translateX(-50%); z-index: 45; padding: 7px 12px; background: rgba(42, 14, 16, 0.96); border: 1px solid var(--status-danger); border-radius: var(--r-md); color: #FECACA; font-size: 11.5px; align-items: center; gap: 10px; }
+  .failfast-banner.visible { display: flex; }
+
+  /* Floating Pop-Out Window & Modals */
+  .popout-win { display: none; position: fixed; top: 82px; left: 80px; width: 520px; height: 410px; z-index: 75; flex-direction: column; overflow: hidden; border: 1px solid var(--accent-border); }
+  .popout-win.open { display: flex; }
+  .popout-hdr { display: flex; align-items: center; justify-content: space-between; height: 30px; padding: 0 10px; background: var(--bg-elevated); border-bottom: 1px solid var(--border-subtle); cursor: move; }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(7, 9, 13, 0.74); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+  .modal-backdrop.open { display: flex; }
+  .modal-card { width: 100%; max-width: 600px; max-height: 88vh; background: var(--bg-hud-solid); border: 1px solid var(--border-strong); border-radius: var(--r-lg); display: flex; flex-direction: column; overflow: hidden; }
+  .modal-card.wide { max-width: 860px; }
+  .modal-hdr { display: flex; align-items: center; justify-content: space-between; padding: 9px 13px; background: var(--bg-elevated); border-bottom: 1px solid var(--border-subtle); }
+  .modal-body { padding: 13px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+  .formula-box { background: #0E1117; border: 1px solid var(--border-subtle); border-radius: 4px; padding: 9px 11px; font-family: var(--font-mono); font-size: 12px; color: #93C5FD; overflow-x: auto; }
+  .print-sheet { background: #FFFFFF; color: #111827; border: 1px solid #D1D5DB; border-radius: 4px; padding: 14px; }
+  .print-cap { margin-top: 8px; font-family: Georgia, "Times New Roman", serif; font-size: 12px; color: #1F2937; text-align: center; }
+
+  .cmd-input { width: 100%; padding: 10px 12px; background: var(--bg-input); border: none; border-bottom: 1px solid var(--border-subtle); color: var(--text-primary); font-size: 13px; font-family: var(--font-ui); }
+  .cmd-list { max-height: 270px; overflow-y: auto; padding: 4px; }
+  .cmd-item { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 7px 10px; border: none; background: transparent; color: var(--text-primary); font-size: 12px; cursor: pointer; border-radius: 3px; text-align: left; }
+  .cmd-item:hover { background: var(--bg-hover); }
+
+  .progress-track { width: 82px; height: 5px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; background: var(--accent-primary); transition: width 0.14s linear; }
+
+  /* v3.7: Guardrail Badges, Per-Component Aero, Test Bench & Inline Handle Input */
+  .guard-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: var(--r-sm); font-size: 10.5px; font-weight: 700; font-family: var(--font-mono); border: 1px solid rgba(245,158,11,0.55); background: var(--status-warn-bg); color: #FCD34D; white-space: nowrap; }
+  .guard-chip.danger { border-color: rgba(239,68,68,0.6); background: var(--status-danger-bg); color: #FCA5A5; }
+  .comp-aero-box { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 6px; }
+  .comp-aero-hdr { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 700; color: var(--text-secondary); }
+  .ov-badge { padding: 1px 5px; border-radius: 3px; font-size: 9.5px; font-family: var(--font-mono); font-weight: 700; }
+  .ov-badge.inh { background: rgba(148,163,184,0.16); color: var(--text-secondary); }
+  .ov-badge.ovr { background: var(--accent-soft); color: #93C5FD; border: 1px solid var(--accent-border); }
+  .contrib-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; font-size: 10.5px; font-family: var(--font-mono); background: var(--bg-input); padding: 6px 8px; border-radius: var(--r-sm); border: 1px solid var(--border-subtle); }
+  .tb-panel { display: none; width: 320px; padding: 8px 10px; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+  .tb-panel.open { display: flex; }
+  .tb-warn-strip { font-size: 10px; font-weight: 700; color: #FCD34D; background: var(--status-warn-bg); border: 1px solid rgba(245,158,11,0.45); border-radius: var(--r-sm); padding: 4px 6px; line-height: 1.3; }
+  .tb-row { display: grid; grid-template-columns: 62px 1fr 48px; align-items: center; gap: 6px; font-size: 11px; }
+  .tb-row input[type="range"] { width: 100%; accent-color: var(--accent-primary); }
+  .handle-inline-input { display: none; position: fixed; z-index: 95; width: 108px; padding: 3px 6px; background: #0E1117; color: #E8ECF4; border: 1px solid var(--accent-primary); border-radius: var(--r-sm); font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; box-shadow: 0 4px 14px rgba(0,0,0,0.6); }
+  .dd-label { padding: 4px 10px 2px; font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+
+  /* v3.8: Studio Calm Frosted HUD, 3-Mode Progressive Disclosure, Focus-Fade & Mode 2 Stick Pads */
+  .hud { backdrop-filter: blur(14px); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28); transition: opacity 150ms ease-out; }
+  .stage.is-dragging-handle .hud { opacity: 0.25; pointer-events: none; }
+
+  .hud-top-center {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 32;
+    display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: calc(100vw - 440px);
+  }
+  .top-center-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+  .mode-pill-seg { display: inline-flex; align-items: center; padding: 2px; gap: 2px; }
+  .wmode-btn {
+    height: 24px; padding: 0 11px; border: none; border-radius: var(--r-sm); background: transparent;
+    color: var(--text-secondary); font-family: var(--font-ui); font-size: 11.5px; font-weight: 700; cursor: pointer;
+    transition: background 150ms ease-out, color 150ms ease-out;
+  }
+  .wmode-btn:hover { color: var(--text-primary); background: var(--bg-hover); }
+  .wmode-btn.active { background: var(--accent-primary); color: var(--accent-contrast); }
+
+  .gate-summary-pill {
+    display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px;
+    color: var(--text-primary); font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+    font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .gate-summary-pill:hover { border-color: var(--border-strong); background: var(--bg-elevated); }
+  .hud-tc { position: static; left: auto; max-width: 100%; }
+
+  /* Progressive Disclosure Rules */
+  .stage[data-mode="design"] .mode-strip,
+  .stage[data-mode="design"] #telemetryCard,
+  .stage[data-mode="design"] #heatLegend,
+  .stage[data-mode="design"] #rightRail,
+  .stage[data-mode="design"] .sim-bar,
+  .stage[data-mode="design"] #testBenchPanel,
+  .stage[data-mode="design"] #kpiStrip { display: none; }
+  .stage[data-mode="design"].kpi-expanded #kpiStrip { display: flex; }
+
+  .stage[data-mode="analyze"] #gateSummaryPill { display: none; }
+  .stage[data-mode="analyze"] #kpiStrip { display: flex; }
+
+  .stage[data-mode="bench"] .mode-strip,
+  .stage[data-mode="bench"] #telemetryCard,
+  .stage[data-mode="bench"] #heatLegend,
+  .stage[data-mode="bench"] #rightRail,
+  .stage[data-mode="bench"] .sim-bar,
+  .stage[data-mode="bench"] #timelineBar,
+  .stage[data-mode="bench"] #kpiStrip { display: none; }
+  .stage[data-mode="bench"] #testBenchPanel {
+    display: flex; position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    width: 390px; z-index: 36; margin-bottom: 0;
+  }
+
+  /* Mode 2 Dual Virtual Stick Pads */
+  .stick-pad-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stick-col { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .stick-pad {
+    position: relative; width: 118px; height: 118px; border-radius: var(--r-md);
+    background: var(--bg-input); border: 1px solid var(--border-strong); touch-action: none; cursor: crosshair;
+  }
+  .stick-pad.disabled { opacity: 0.42; cursor: not-allowed; }
+  .stick-pad::before { content: ''; position: absolute; left: 50%; top: 6px; bottom: 6px; width: 1px; background: var(--border-subtle); }
+  .stick-pad::after { content: ''; position: absolute; top: 50%; left: 6px; right: 6px; height: 1px; background: var(--border-subtle); }
+  .stick-knob {
+    position: absolute; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--accent-primary); border: 2px solid var(--accent-contrast);
+    transform: translate(-50%, -50%); pointer-events: none; left: 50%; top: 50%;
+  }
+  .stick-meta { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 10px; color: var(--text-secondary); text-align: center; }
+
+  @media (max-width: 980px) {
+    .hud-top-center { top: 44px; max-width: calc(100vw - 24px); }
+    .bottom-dock { max-width: calc(100vw - 20px); overflow-x: auto; }
+    .analysis-drawer { width: min(380px, calc(100vw - 20px)); }
+    .dock-body, .scroll-box, pre { min-width: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
+  @media print {
+    :root, [data-theme="dark"], [data-theme="light"] {
+      --bg-canvas: #FFFFFF; --bg-surface: #FFFFFF; --bg-hud: #FFFFFF; --bg-elevated: #F8FAFC;
+      --text-primary: #0F172A; --text-secondary: #334155; --text-muted: #64748B;
+      --border-subtle: #CBD5E1; --border-strong: #64748B;
+      --accent-primary: #1D4ED8; --accent-contrast: #FFFFFF;
+      --status-ok: #15803D; --status-warn: #B45309; --status-danger: #B91C1C; --status-info: #0369A1;
+    }
+    svg { min-width: 0; max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage" data-mode="design">
+  <!-- FULL-BLEED 3D CANVAS -->
+  <canvas id="viewport3d"></canvas>
+
+  <div class="failfast-banner" id="failFastBanner">
+    <span><strong>✕ SOLVER FAIL-FAST (Exit 134)</strong>：偵測到翼根尾緣面板自相交，已中止求解並保留原始 stderr。</span>
+    <button class="mini-btn" id="btnDismissFail">清除</button>
+  </div>
+
+  <!-- TOP-LEFT FLOATING COMMAND CLUSTER -->
+  <div class="hud-tl">
+    <div class="hud cat-bar">
+      <span class="brand-pill"><span class="brand-sq">V</span>Vortra</span>
+      <span class="v-sep"></span>
+
+      <div class="dropdown-wrap">
+        <button class="hbtn" data-dd="dd-file">FILE</button>
+        <div class="hud dropdown-menu" id="dd-file">
+          <div class="dd-label">Starter Archetypes</div>
+          <button class="dd-item" data-act="arch-conventional">✓ 傳統固定翼 Conventional <span class="kbd">Active</span></button>
+          <button class="dd-item" data-act="arch-glider">滑翔機 Glider <span class="kbd">Phase 2+</span></button>
+          <button class="dd-item" data-act="arch-twin-boom">雙尾撐 Twin-Boom <span class="kbd">Phase 2+</span></button>
+          <button class="dd-item" data-act="arch-bwb">飛翼／翼身融合 BWB <span class="kbd">Phase 2+</span></button>
+          <div class="dd-sep"></div>
+          <button class="dd-item" data-act="importDat">匯入 .dat 翼型剖面檔 <span class="kbd">.dat</span></button>
+          <button class="dd-item" data-act="threeView">白底工程三視圖 (帶 mm 標註)</button>
+          <button class="dd-item" data-act="transparentPng">匯出透明去背 3D 渲染 PNG</button>
+          <button class="dd-item" data-act="print">匯出白底學術圖表 (SVG/PNG)</button>
+          <button class="dd-item" data-act="exportParam">匯出 ArduPlane .param</button>
+          <div class="dd-sep"></div>
+          <button class="dd-item" data-act="reset">重置 Aero-200 基準檔</button>
+        </div>
+      </div>
+
+      <div class="dropdown-wrap">
+        <button class="hbtn" data-dd="dd-flight">FLIGHT</button>
+        <div class="hud dropdown-menu" id="dd-flight">
+          <button class="dd-item" data-act="branch-main">分支：main (v2.4-baseline)</button>
+          <button class="dd-item" data-act="branch-high">分支：exp/high-ar-wing</button>
+          <button class="dd-item" data-act="branch-fwd">分支：exp/forward-cg</button>
+          <div class="dd-sep"></div>
+          <button class="dd-item" data-act="unit">切換單位制 (慣用 ↔ SI)</button>
+        </div>
+      </div>
+
+      <button class="hbtn" id="btnOpenAnalyze">ANALYZE</button>
+      <span class="v-sep"></span>
+      <button class="hbtn" id="btnUndo" title="復原 (Ctrl+Z)" disabled>↶</button>
+      <button class="hbtn" id="btnRedo" title="重做 (Ctrl+Y)" disabled>↷</button>
+      <button class="hbtn" id="btnHistory" title="開啟 History Stack 時間軸">歷史 <span class="mono" id="histCount">(1/1)</span></button>
+      <span class="v-sep"></span>
+      <button class="hbtn" id="btnRenderQuick" title="切換 Tech CAD 與 Studio PBR 渲染">Tech CAD | PBR</button>
+      <select class="select-hud" id="selPbrLight" title="Studio PBR 棚燈預設" style="display:none; height:22px; font-size:10.5px;">
+        <option value="soft">Soft Studio</option>
+        <option value="rim">Rim Dramatic</option>
+        <option value="hangar">Daylight Hangar</option>
+      </select>
+      <button class="hbtn" id="btnCmd" title="命令面板 (Ctrl+K)"><span class="kbd">Ctrl+K</span></button>
+    </div>
+
+    <!-- History Stack Popover -->
+    <div class="hud history-pop" id="historyPop">
+      <div style="display:flex; justify-content:space-between; align-items:center; font-weight:700; font-size:11.5px;">
+        <span>History Stack (點擊回溯任意狀態)</span>
+        <button class="mini-btn" id="btnCloseHist">✕</button>
+      </div>
+      <div class="hist-list" id="histList"></div>
+    </div>
+
+    <!-- Compact Direct Modeling & Dual-Mode Rendering Strip (visible in Analyze mode) -->
+    <div class="hud mode-strip">
+      <button class="mini-btn active" id="toolPull" title="3D 直接拉取 Handle（按住 Shift 精細步進；雙擊直接輸入精確值）">✥ 拉取</button>
+      <button class="mini-btn" id="toolSelect" title="點擊 3D 機件反查參數">↖ 反查</button>
+      <button class="mini-btn" id="toolCutaway" title="X/Y 剖面切面檢視內部碳管與電池">◫ 剖面</button>
+      <span class="v-sep"></span>
+      <button class="mini-btn" id="btnRenderMode" title="切換「技術著色＋邊線」與「真實 Studio PBR 材質」">渲染: 技術著色</button>
+      <button class="mini-btn active" id="btnAnimToggle" title="開關 3D 動態粒子流線與模態振動動畫">● 動態</button>
+      <button class="mini-btn" data-ov="ribs" title="透視內部翼肋與主梁結構">翼肋</button>
+      <button class="mini-btn active" data-ov="cg">CG/NP</button>
+      <button class="mini-btn active" data-ov="stream">流線</button>
+      <button class="mini-btn" id="btnTestBench" title="切換至 Test Bench 舵面除錯模式 [Phase 2]">◈ Test Bench</button>
+      <button class="mini-btn" id="btnThreeView" title="開啟白底工程三視圖與透明去背截圖">三視圖</button>
+    </div>
+  </div>
+
+  <!-- TOP-CENTER PROGRESSIVE DISCLOSURE MODE PILL + GATE SUMMARY / KPI BAR -->
+  <div class="hud-top-center">
+    <div class="top-center-row">
+      <div class="hud mode-pill-seg" role="tablist" aria-label="工作區模式">
+        <button class="wmode-btn active" data-wmode="design" role="tab" aria-selected="true">Design</button>
+        <button class="wmode-btn" data-wmode="analyze" role="tab" aria-selected="false">Analyze</button>
+        <button class="wmode-btn" data-wmode="bench" role="tab" aria-selected="false">Bench</button>
+      </div>
+      <button class="hud gate-summary-pill" id="gateSummaryPill" title="點擊展開或收合 6 項完整 Gate KPI">
+        <span class="dot-st ok" id="gateSumDot"></span>
+        <span id="gateSumText">Gates 9/10 · SM 12.8%</span>
+      </button>
+    </div>
+    <div class="hud hud-tc" id="kpiStrip" aria-label="Gate 1-3 安全關鍵指標"></div>
+  </div>
+
+  <!-- TOP-RIGHT VIEWCUBE + LIVE SIM TELEMETRY HUD -->
+  <div class="hud-tr">
+    <div class="hud viewcube" aria-label="3D 視角方向器">
+      <span class="vc-empty"></span>
+      <button class="vc-btn" data-cam="top">TOP</button>
+      <button class="vc-btn active" data-cam="iso">ISO</button>
+      <button class="vc-btn" data-cam="front">FRT</button>
+      <button class="vc-btn" data-cam="side">SIDE</button>
+      <button class="vc-btn" data-cam="rear">REAR</button>
+    </div>
+    <div class="hud telemetry-card" id="telemetryCard"></div>
+    <div class="hud heat-legend" id="heatLegend"></div>
+  </div>
+
+  <!-- RIGHT-EDGE QUICK DRAWER LAUNCHER -->
+  <div class="hud right-rail" id="rightRail">
+    <button class="rail-btn" data-rtab="polars">氣動極線</button>
+    <button class="rail-btn" data-rtab="mdo">彎矩/Pareto</button>
+    <button class="rail-btn" data-rtab="cg">重心包線</button>
+    <button class="rail-btn" data-rtab="gates">Gate 矩陣</button>
+    <button class="rail-btn" data-rtab="dag">設計樹 DAG</button>
+    <button class="rail-btn" data-rtab="fc">飛控/製造</button>
+  </div>
+
+  <!-- ON-DEMAND SLIDE-OUT ANALYSIS DRAWER -->
+  <aside class="hud analysis-drawer" id="analysisDrawer">
+    <div class="drawer-hdr">
+      <span style="font-weight:700; font-size:11.5px; color:var(--text-secondary);">工程分析與 Gate 檢核抽屜</span>
+      <div style="display:flex; gap:4px;">
+        <button class="mini-btn" id="btnPrintPreview">白底論文預覽</button>
+        <button class="mini-btn" id="btnPopout">⧉ 彈出副視窗</button>
+        <button class="mini-btn" id="btnCloseDrawer">✕</button>
+      </div>
+    </div>
+    <div class="dock-tabs" id="dockTabs">
+      <button class="dtab active" data-dtab="polars">極線</button>
+      <button class="dtab" data-dtab="mdo">彎矩/MDO</button>
+      <button class="dtab" data-dtab="cg">重心包線</button>
+      <button class="dtab" data-dtab="gates">Gate 矩陣</button>
+      <button class="dtab" data-dtab="dag">DAG</button>
+      <button class="dtab" data-dtab="fc">飛控</button>
+    </div>
+    <div class="dock-body" id="dockBody"></div>
+  </aside>
+
+  <!-- BOTTOM-LEFT WORKER STATUS & CONSOLE POPOVER -->
+  <div class="hud-bl">
+    <div class="hud console-pop" id="consolePop">
+      <div class="drawer-hdr" style="height:28px;">
+        <div style="display:flex; gap:4px;">
+          <button class="mini-btn active" data-ctab="logs">日誌</button>
+          <button class="mini-btn" data-ctab="provenance">外掛溯源</button>
+          <button class="mini-btn" data-ctab="evolog">演進日誌</button>
+        </div>
+        <div style="display:flex; gap:4px;">
+          <button class="mini-btn" style="color:var(--status-danger); border-color:rgba(239,68,68,0.35);" id="btnSimError">模擬 Fail-Fast</button>
+          <button class="mini-btn" id="btnClearLogs">清空</button>
+          <button class="mini-btn" id="btnCloseConsole">✕</button>
+        </div>
+      </div>
+      <div class="console-body" id="consoleBody"></div>
+    </div>
+    <div class="hud tb-panel" id="testBenchPanel">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-weight:700; font-size:11.5px;">Test Bench · Mode 2 Sticks [Phase 2 · FRD]</span>
+        <div style="display:flex; gap:4px;">
+          <button class="mini-btn" id="btnTbArm">ARM: OFF</button>
+          <button class="mini-btn" id="btnTbZero">歸零</button>
+          <button class="mini-btn" id="btnTbClose">✕</button>
+        </div>
+      </div>
+      <div class="tb-warn-strip">⚠ 運動學／準穩態除錯疊層（非閉迴路飛控／HIL）· 不覆寫已鎖定求解徽章</div>
+      <div class="stick-pad-grid">
+        <div class="stick-col">
+          <div class="stick-pad disabled" id="stickLeft" role="application" aria-label="左搖桿：油門與方向舵">
+            <div class="stick-knob" id="knobLeft" style="left:50%; top:100%;"></div>
+          </div>
+          <div class="stick-meta">Thr <strong id="tbThrVal">0%</strong> · Rud <strong id="tbRudVal">0°</strong></div>
+        </div>
+        <div class="stick-col">
+          <div class="stick-pad disabled" id="stickRight" role="application" aria-label="右搖桿：升降舵與副翼">
+            <div class="stick-knob" id="knobRight" style="left:50%; top:50%;"></div>
+          </div>
+          <div class="stick-meta">Ele <strong id="tbEleVal">0°</strong> · Ail <strong id="tbAilVal">0°</strong></div>
+        </div>
+      </div>
+    </div>
+    <button class="hud worker-pill" id="btnToggleConsole" title="開啟求解日誌與外掛溯源">
+      <span class="sdot" id="workerDot"></span>
+      <span id="workerText">Idle · 11% CPU · 1.2GB</span>
+      <span style="color:var(--text-muted);">| Console ▴</span>
+    </button>
+  </div>
+  <input type="text" id="handleInlineInput" class="handle-inline-input" aria-label="精確輸入 Handle 數值" />
+
+  <!-- BOTTOM MULTI-LAYER FLOATING DOCK -->
+  <div class="bottom-dock">
+    <div class="hud body-popover" id="bodyPopover"></div>
+
+    <!-- Layer 1: Single-line SIM Bar -->
+    <div class="hud sim-bar">
+      <span class="sim-tag">SIM</span>
+      <button class="mini-btn active" data-sim="aero">AERO (Cp+流線)</button>
+      <button class="mini-btn" data-sim="struct">STRUCT (3.8G彎曲)</button>
+      <button class="mini-btn" data-sim="modal">MODAL (共振動畫)</button>
+      <span class="v-sep"></span>
+      <select class="select-hud" id="materialSelect">
+        <option value="cfrp">3K CFRP (72GPa)</option>
+        <option value="al6061">6061-Al (69GPa)</option>
+        <option value="balsa">Balsa-Glass (14GPa)</option>
+        <option value="lwpla">LW-PLA (2.4GPa)</option>
+      </select>
+      <span id="precisionBadge" class="precision-badge est">● [Fast Est.]</span>
+      <div id="solverProgWrap" style="display:none; align-items:center; gap:5px;">
+        <div class="progress-track"><div class="progress-fill" id="solverProgFill"></div></div>
+        <button class="mini-btn" id="btnCancelSolve">中止</button>
+      </div>
+      <button class="hbtn primary" id="btnRunSolver" style="height:23px; font-size:11px;">▶ Thick-Panel Solve</button>
+    </div>
+
+    <!-- Layer 2: Parametric Timeline + fx + Explode + Body Pills -->
+    <div class="hud timeline-bar" id="timelineBar">
+      <button class="mini-btn" id="btnFxModal" style="font-family:var(--font-mono); font-weight:700;">fx</button>
+      <button class="mini-btn" id="btnExplode">Explode</button>
+      <div id="explodeSliderWrap" style="display:none; align-items:center; width:88px;">
+        <input type="range" id="explodeRange" min="0" max="100" step="2" value="65" />
+      </div>
+      <div id="cutSliderWrap" style="display:none; align-items:center; gap:5px; width:126px;">
+        <span class="mono" style="font-size:10px; color:var(--status-warn);" id="cutValTxt">X=360</span>
+        <input type="range" id="cutRange" min="100" max="900" step="10" value="360" />
+      </div>
+      <span class="v-sep"></span>
+      <div id="bodyPillsWrap" style="display:flex; gap:4px;"></div>
+    </div>
+  </div>
+
+  <input type="file" id="datFileInput" accept=".dat,.txt" style="display:none;" />
+</div>
+
+<!-- FLOATING POP-OUT WINDOW -->
+<div class="hud popout-win" id="popoutWin">
+  <div class="popout-hdr" id="popoutHdr">
+    <span style="font-weight:700; font-size:11.5px;" id="popoutTitle">副螢幕獨立視窗</span>
+    <button class="mini-btn" id="btnClosePopout">停靠回主視窗 ✕</button>
+  </div>
+  <div class="dock-body" id="popoutBody"></div>
+</div>
+
+<!-- MODAL 1: WHITE-BOX FORMULA AUDIT TRAIL -->
+<div class="modal-backdrop" id="auditModal">
+  <div class="modal-card">
+    <div class="modal-hdr"><span style="font-weight:700;" id="auditTitle">白盒公式稽核軌跡</span><button class="mini-btn" id="closeAuditModal">關閉</button></div>
+    <div class="modal-body" id="auditBody"></div>
+  </div>
+</div>
+
+<!-- MODAL 2: fx GLOBAL VARIABLES & .DAT IMPORTER -->
+<div class="modal-backdrop" id="fxModal">
+  <div class="modal-card">
+    <div class="modal-hdr"><span style="font-weight:700;">fx 全域變數表（500g / 1.8m 直覺輸入）與 .dat 翼型匯入</span><button class="mini-btn" id="closeFxModal">關閉</button></div>
+    <div class="modal-body" id="fxBody"></div>
+  </div>
+</div>
+
+<!-- MODAL 3: WHITE-BG ACADEMIC CHART PRINT PREVIEW -->
+<div class="modal-backdrop" id="printModal">
+  <div class="modal-card wide">
+    <div class="modal-hdr">
+      <span style="font-weight:700;">白底學術圖表預覽 (Academic Chart Export)</span>
+      <div style="display:flex; gap:5px;">
+        <button class="hbtn solid" id="btnDownloadSvg">匯出 SVG</button>
+        <button class="hbtn primary" id="btnDownloadPng">匯出 300-DPI PNG</button>
+        <button class="mini-btn" id="closePrintModal">關閉</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="print-sheet">
+        <canvas id="printCanvas" width="760" height="380" style="width:100%; height:auto; display:block;"></canvas>
+        <div class="print-cap" id="printCaption"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 4: WHITE-BG ENGINEERING 3-VIEW DRAWING + TRANSPARENT 3D RENDER EXPORT -->
+<div class="modal-backdrop" id="threeViewModal">
+  <div class="modal-card wide">
+    <div class="modal-hdr">
+      <span style="font-weight:700;">白底工程三視圖（含 mm 標註）與透明去背 3D 匯出</span>
+      <div style="display:flex; gap:5px;">
+        <button class="hbtn solid" id="btnExportTrans3D">匯出透明去背 3D PNG</button>
+        <button class="hbtn" id="btnDownload3ViewSvg">匯出三視圖 SVG</button>
+        <button class="hbtn primary" id="btnDownload3ViewPng">匯出白底三視圖 PNG</button>
+        <button class="mini-btn" id="closeThreeViewModal">關閉</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="print-sheet">
+        <canvas id="threeViewCanvas" width="800" height="440" style="width:100%; height:auto; display:block;"></canvas>
+        <div class="print-cap" id="threeViewCap"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 5: COMMAND PALETTE -->
+<div class="modal-backdrop" id="cmdModal">
+  <div class="modal-card" style="max-width:460px;">
+    <input type="text" class="cmd-input" id="cmdInput" placeholder="輸入指令（PBR、三視圖、去背、翼肋、翼端帆、爆炸、求解、.dat）..." autocomplete="off" />
+    <div class="cmd-list" id="cmdList"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==========================================================================
+     1. Parametric Presets, Materials & Airfoil Database (Aero-200 Trainer)
+     ========================================================================== */
+  const PRESETS = {
+    'main': {
+      name: 'v2.4-baseline',
+      fuselageLen: 1220, fuseWidth: 112, fuseRoundness: 0.75,
+      wingSpan: 1800, rootChord: 340, taperRatio: 0.65,
+      wingX: 280, incidence: 2.0, dihedral: 2.5, wingletH: 95, wingletCant: 15, ribCount: 10,
+      airfoil: 'NACA 2412',
+      tailArm: 680, hTailArea: 0.088, vTailArea: 0.044,
+      batteryWh: 133.2, propEff: 0.72,
+      sparOD: 18.0, sparWall: 1.5, nUlt: 5.7,
+      payloadMass: 0.75, batteryX: 310, bomTrack: 'estimated', material: 'cfrp'
+    },
+    'high-ar': {
+      name: 'exp/high-ar-wing',
+      fuselageLen: 1260, fuseWidth: 104, fuseRoundness: 0.85,
+      wingSpan: 2160, rootChord: 300, taperRatio: 0.58,
+      wingX: 290, incidence: 2.2, dihedral: 3.5, wingletH: 130, wingletCant: 18, ribCount: 12,
+      airfoil: 'SD7037',
+      tailArm: 720, hTailArea: 0.092, vTailArea: 0.046,
+      batteryWh: 148.0, propEff: 0.74,
+      sparOD: 20.0, sparWall: 1.8, nUlt: 5.7,
+      payloadMass: 0.75, batteryX: 300, bomTrack: 'estimated', material: 'cfrp'
+    },
+    'fwd-cg': {
+      name: 'exp/forward-cg',
+      fuselageLen: 1220, fuseWidth: 116, fuseRoundness: 0.65,
+      wingSpan: 1800, rootChord: 340, taperRatio: 0.65,
+      wingX: 315, incidence: 2.0, dihedral: 2.5, wingletH: 85, wingletCant: 12, ribCount: 10,
+      airfoil: 'NACA 2412',
+      tailArm: 680, hTailArea: 0.088, vTailArea: 0.044,
+      batteryWh: 133.2, propEff: 0.72,
+      sparOD: 18.0, sparWall: 1.5, nUlt: 5.7,
+      payloadMass: 0.85, batteryX: 245, bomTrack: 'measured', material: 'cfrp'
+    }
+  };
+
+  const MATERIALS = {
+    cfrp:   { name: '3K CFRP',     E: 72e9,  rho: 1550, allowMPa: 520, pbrBase: [46, 52, 62] },
+    al6061: { name: '6061-T6 Al',  E: 69e9,  rho: 2700, allowMPa: 276, pbrBase: [164, 174, 188] },
+    balsa:  { name: 'Balsa-Glass', E: 14e9,  rho: 620,  allowMPa: 115, pbrBase: [188, 162, 128] },
+    lwpla:  { name: 'LW-PLA',      E: 2.4e9, rho: 750,  allowMPa: 38,  pbrBase: [212, 218, 226] }
+  };
+
+  const AIRFOIL_DB = {
+    'NACA 2412': { clMax: 1.38, cd0: 0.0115, t: 0.12, m: 0.02, p: 0.4 },
+    'SD7037':    { clMax: 1.46, cd0: 0.0098, t: 0.092, m: 0.030, p: 0.38 },
+    'Clark Y':   { clMax: 1.42, cd0: 0.0124, t: 0.117, m: 0.034, p: 0.40 }
+  };
+
+  const BODIES = [
+    { id: 'wing',     label: 'Main Wing',   swatch: '#3B82F6' },
+    { id: 'fuselage', label: 'Fuselage',    swatch: '#94A3B8' },
+    { id: 'spar',     label: 'Main Spar',   swatch: '#38BDF8' },
+    { id: 'tail',     label: 'Empennage',   swatch: '#A78BFA' },
+    { id: 'prop',     label: 'Battery Rail', swatch: '#F59E0B' },
+    { id: 'bom',      label: 'Payload/BOM', swatch: '#22C55E' }
+  ];
+
+  let state = { ...PRESETS.main };
+  let activeBranch = 'main';
+  let activeBodyPop = null;
+  let toolMode = 'pull';
+  let renderMode = 'tech'; // 'tech' | 'pbr'
+  let simMode = 'aero';    // 'aero' | 'struct' | 'modal'
+  let animEnabled = true;
+  let animPhase = 0;
+  let cutawayActive = false, cutawayX = 360;
+  let explodeAmount = 0;
+  let unitSystem = 'field';
+  let precisionMode = 'est';
+  let activeDockTab = 'polars';
+  let mdoSubMode = 'pareto';
+  let gateFilterBlocked = false;
+  let activeConsoleTab = 'logs';
+  let overlays = { cg: true, stream: true, ribs: false };
+  let cam = { yaw: -0.62, pitch: 0.38, zoom: 1.05, dragging: false, lastX: 0, lastY: 0 };
+  let pullState = { active: null, hovered: null, startVal: 0, startX: 0, startY: 0, liveText: '' };
+  let handleScreenPts = [], partHitBoxes = [];
+  let solverTimer = null, brepTimer = null;
+  let revisionId = 1, filletState = 'APPLIED'; // SKIPPED_DRAGGING | PENDING | APPLIED | FALLBACK_SHARP_JUNCTION
+  let envelopeWarnings = {};
+  let compAeroOverrides = {
+    wing:     { airfoilOverride: null, includeInAero: true, transitionMode: 'INHERITED', tripXc: 0.15 },
+    fuselage: { airfoilOverride: null, includeInAero: true, transitionMode: 'INHERITED', tripXc: 0.15 },
+    tail:     { airfoilOverride: null, includeInAero: true, transitionMode: 'INHERITED', tripXc: 0.15 }
+  };
+  let testBench = { open: false, armed: false, aileron: 0, elevator: 0, rudder: 0, throttle: 0 };
+  let logs = [], evoLog = [], paretoPoints = [], selectedParetoIdx = -1;
+  let historyStack = [{ ts: new Date().toTimeString().slice(0, 8), label: '初始基準 Aero-200 (v2.4)', state: { ...PRESETS.main }, precisionMode: 'est', activeBranch: 'main' }];
+  let historyIdx = 0;
+  let latestRes = null;
+
+  /* ==========================================================================
+     2. Smart Natural-Unit Parser, Two-Tier Guardrail (Zero Silent Clamp) & Airfoil
+     ========================================================================== */
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+  const NOMINAL_BOUNDS = {
+    wingSpan: [1200, 2600], rootChord: [200, 480], taperRatio: [0.35, 1.0], wingX: [180, 500],
+    dihedral: [-5, 15], wingletH: [0, 220], wingletCant: [-15, 75], ribCount: [3, 20],
+    fuselageLen: [900, 1800], fuseWidth: [60, 200], fuseRoundness: [0.2, 1.0],
+    sparOD: [10, 32], sparWall: [0.8, 4.0],
+    tailArm: [450, 980], hTailArea: [0.04, 0.22], vTailArea: [0.02, 0.14],
+    batteryWh: [60, 300], batteryX: [120, 420], payloadMass: [0.05, 2.5], nUlt: [2.0, 8.0]
+  };
+  const SINGULARITY_MIN = {
+    wingSpan: 1e-6, rootChord: 1e-6, taperRatio: 0.05, fuselageLen: 100,
+    fuseWidth: 10, fuseRoundness: 0.05, sparOD: 2, sparWall: 0.1,
+    tailArm: 50, hTailArea: 0.002, vTailArea: 0.002, batteryWh: 1, payloadMass: 0, nUlt: 0.5, ribCount: 1, wingletH: 0
+  };
+  function validateParamGuardrail(k, val) {
+    if (!Number.isFinite(val)) return { ok: false, status: 'SINGULARITY_REJECTED', value: NaN };
+    const v = k === 'ribCount' ? Math.round(val) : val;
+    if (k in SINGULARITY_MIN && v < SINGULARITY_MIN[k]) return { ok: false, status: 'SINGULARITY_REJECTED', value: v };
+    if ((k === 'wingSpan' || k === 'rootChord') && v <= 0) return { ok: false, status: 'SINGULARITY_REJECTED', value: v };
+    const b = NOMINAL_BOUNDS[k];
+    if (b && (v < b[0] || v > b[1])) return { ok: true, status: 'OUT_OF_ENVELOPE_WARN', value: v };
+    return { ok: true, status: 'NOMINAL', value: v };
+  }
+  function applyParamValue(k, rawVal) {
+    const check = validateParamGuardrail(k, rawVal);
+    if (!check.ok) {
+      addLog('err', `SINGULARITY_REJECTED: ${k}=${rawVal} rejected; retained rev#${revisionId} (${state[k]}).`);
+      return check;
+    }
+    state[k] = check.value;
+    if (check.status === 'OUT_OF_ENVELOPE_WARN') envelopeWarnings[k] = `${k}=${check.value}`;
+    else delete envelopeWarnings[k];
+    return check;
+  }
+  function triggerBRepRebuild(reason) {
+    if (brepTimer) { clearTimeout(brepTimer); brepTimer = null; addLog('info', `Job Cancel sent for stale B-Rep rev#${revisionId}.`); }
+    const reqRev = ++revisionId;
+    filletState = 'PENDING';
+    brepTimer = setTimeout(() => {
+      if (reqRev < revisionId) return; // drop stale response
+      brepTimer = null;
+      const extremeFillet = Math.abs(state.dihedral) > 15 || state.wingletCant > 75 || state.wingletCant < -30;
+      if (extremeFillet) {
+        filletState = 'FALLBACK_SHARP_JUNCTION';
+        addLog('warn', `B-Rep rev#${reqRev} (${reason}): Fillet topology failed → FALLBACK_SHARP_JUNCTION (watertight sharp junction).`);
+      } else {
+        filletState = 'APPLIED';
+        addLog('ok', `B-Rep rev#${reqRev} (${reason}): Watertight solid + wing-body fillet APPLIED.`);
+      }
+      renderKPIStrip(latestRes);
+    }, 180);
+  }
+  function parseSmartValue(rawStr, targetUnit) {
+    const s = String(rawStr).trim().toLowerCase();
+    const m = s.match(/^(-?\d+(?:\.\d+)?)\s*(mm|cm|m|kg|g|deg|rad|wh|%|pcs|m²|m2|-)?$/);
+    if (!m) return NaN;
+    let val = parseFloat(m[1]), u = m[2];
+    if (targetUnit === 'mm') { if (u === 'm') val *= 1000; else if (u === 'cm') val *= 10; }
+    else if (targetUnit === 'kg') { if (u === 'g') val /= 1000; }
+    else if (targetUnit === 'deg') { if (u === 'rad') val *= (180 / Math.PI); }
+    return val;
+  }
+
+  function airfoilZ(xc, upper, foil) {
+    const t = foil.t || 0.12, m = foil.m || 0.02, p = foil.p || 0.4;
+    const yt = 5 * t * (0.2969 * Math.sqrt(Math.max(0, xc)) - 0.1260 * xc - 0.3516 * xc * xc + 0.2843 * xc * xc * xc - 0.1015 * Math.pow(xc, 4));
+    const yc = xc < p ? (m / (p * p)) * (2 * p * xc - xc * xc) : (m / Math.pow(1 - p, 2)) * ((1 - 2 * p) + 2 * p * xc - xc * xc);
+    return upper ? (yc + yt) : (yc - yt);
+  }
+
+  /* ==========================================================================
+     3. Aerospace Physics Kernel (Aero + Structural FEA + Modal Resonance)
+     ========================================================================== */
+  function computeDesign(p, verified = false) {
+    const rho = 1.225, g = 9.80665, nu = 1.48e-5;
+    const mat = MATERIALS[p.material] || MATERIALS.cfrp;
+    const wOv = compAeroOverrides.wing, fOv = compAeroOverrides.fuselage, tOv = compAeroOverrides.tail;
+    const activeFoilName = wOv.airfoilOverride || p.airfoil;
+    const foil = AIRFOIL_DB[activeFoilName] || AIRFOIL_DB['NACA 2412'];
+    const b = Math.max(1e-6, p.wingSpan / 1000), cr = Math.max(1e-6, p.rootChord / 1000), lam = Math.max(0.05, p.taperRatio), ct = cr * lam;
+    const S = Math.max(1e-6, 0.5 * (cr + ct) * b), AR = (b * b) / S;
+    const mac = (2 / 3) * cr * ((1 + lam + lam * lam) / (1 + lam));
+    const cantEff = Math.cos(((p.wingletCant || 15) * Math.PI) / 180);
+    const wingletBonus = p.wingletH > 0 ? 1 + (p.wingletH / p.wingSpan) * 0.42 * Math.max(0.3, cantEff) : 1.0;
+
+    const wingMass = (1.05 * Math.pow(S / 0.50, 1.15) + p.wingletH * 0.0004) * (p.bomTrack === 'measured' ? 1.03 : 1.0);
+    const sparArea = Math.PI * (Math.pow(p.sparOD / 2, 2) - Math.pow(Math.max(2, p.sparOD / 2 - p.sparWall), 2));
+    const sparMass = (sparArea * 1e-6) * b * mat.rho;
+    const fuseTailMass = 0.72 + (p.fuselageLen - 1200) * 0.0004 + (p.hTailArea + p.vTailArea) * 1.4;
+    const battMass = p.batteryWh / 162.0;
+    const oew = wingMass + sparMass + fuseTailMass + battMass + 0.62;
+    const mtow = oew + p.payloadMass, W = mtow * g;
+
+    const xWingAC = p.wingX + 0.25 * (mac * 1000);
+    const xFuse = p.fuselageLen * 0.44, xPayload = p.wingX + 0.18 * (mac * 1000);
+    const calcCG = (pm, bx) => (wingMass*(p.wingX+0.34*mac*1000) + sparMass*(p.wingX+0.28*mac*1000) + fuseTailMass*xFuse + battMass*bx + 0.62*160 + pm*xPayload) / (oew + pm);
+    const xCG = calcCG(p.payloadMass, p.batteryX);
+    const xCG_C1 = calcCG(0, p.batteryX), xCG_C2 = xCG;
+    const xCG_C3_fwd = calcCG(p.payloadMass, 180), xCG_C3_aft = calcCG(p.payloadMass, 340);
+
+    const Vh = (p.hTailArea * (p.tailArm / 1000)) / (S * mac);
+    const clAlphaW = (2 * Math.PI * AR) / (2 + Math.sqrt(4 + AR * AR));
+    const xNP = xWingAC + (Vh * 0.90 * (3.85 / clAlphaW) * (1 - (2 * clAlphaW) / (Math.PI * AR))) * (mac * 1000);
+    const smPct = ((xNP - xCG) / (mac * 1000)) * 100;
+    const safeCGFwd = xNP - 0.18 * (mac * 1000), safeCGAft = xNP - 0.08 * (mac * 1000);
+
+    const vCruise = 16.5, ReMac = (vCruise * mac) / nu;
+    const tripFactor = ov => ov.transitionMode === 'FORCED_TRIP' ? 1.14 : (ov.transitionMode === 'FREE' ? 0.97 : 1.0);
+    const cd0Wing = wOv.includeInAero ? foil.cd0 * tripFactor(wOv) : 0;
+    const cd0Fuse = fOv.includeInAero ? 0.0095 * tripFactor(fOv) : 0;
+    const cd0Tail = tOv.includeInAero ? ((p.hTailArea + p.vTailArea) / S * 0.010) * tripFactor(tOv) : 0;
+    const cd0Total = Math.max(0.001, cd0Wing + cd0Fuse + cd0Tail + (verified ? -0.0008 : 0));
+
+    const clMax3D = 0.90 * foil.clMax * (ReMac < 220000 ? 0.91 : 0.96) * (verified ? 1.015 : 1.0);
+    const vStall = Math.sqrt((2 * W) / (rho * S * clMax3D));
+    const oswaldE = Math.max(0.45, Math.min(0.92, (1.78 * (1 - 0.045 * Math.pow(AR, 0.68)) - 0.64) * wingletBonus));
+    const kInduced = 1 / (Math.PI * AR * oswaldE);
+    const ldMax = 1 / (2 * Math.sqrt(cd0Total * kInduced));
+    const clBestLD = Math.sqrt(cd0Total / kInduced);
+    const cdiTotal = kInduced * clBestLD * clBestLD;
+    const clWeightW = wOv.includeInAero ? 0.92 : 0, clWeightF = fOv.includeInAero ? 0.03 : 0, clWeightT = tOv.includeInAero ? 0.05 : 0;
+    const clSum = Math.max(1e-9, clWeightW + clWeightF + clWeightT);
+    const hChM = (p.hTailArea) / Math.max(0.05, Math.sqrt(p.hTailArea * 4.2));
+    const compBreakdown = {
+      wing:     { clShare: wOv.includeInAero ? (clWeightW / clSum) * 100 : 0, cdi: wOv.includeInAero ? cdiTotal * 0.94 : 0, cd0: cd0Wing, reMac: ReMac, lowReWarning: ReMac < 5e5 },
+      fuselage: { clShare: fOv.includeInAero ? (clWeightF / clSum) * 100 : 0, cdi: fOv.includeInAero ? cdiTotal * 0.01 : 0, cd0: cd0Fuse, reMac: (vCruise * (p.fuselageLen / 1000)) / nu, lowReWarning: ((vCruise * (p.fuselageLen / 1000)) / nu) < 5e5 },
+      tail:     { clShare: tOv.includeInAero ? (clWeightT / clSum) * 100 : 0, cdi: tOv.includeInAero ? cdiTotal * 0.05 : 0, cd0: cd0Tail, reMac: (vCruise * hChM) / nu, lowReWarning: ((vCruise * hChM) / nu) < 5e5 }
+    };
+    const pElec = ((W * vCruise) / (ldMax * 0.95)) / p.propEff + 14.0;
+    const enduranceMin = ((p.batteryWh * 0.82) / pElec) * 60;
+
+    const dOut = p.sparOD / 1000, dIn = Math.max(0.002, (p.sparOD - 2 * p.sparWall) / 1000);
+    const Ixx = Math.max(1e-11, (Math.PI / 64) * Math.max(1e-10, Math.pow(dOut, 4) - Math.pow(dIn, 4)));
+    const rootMomentUlt = (0.5 * W * p.nUlt) * (0.42 * (b / 2));
+    const sigmaMaxMPa = ((rootMomentUlt * (dOut / 2)) / Ixx) / 1e6;
+    const sparSF = mat.allowMPa / Math.max(1, sigmaMaxMPa);
+    const rootMoment38 = (0.5 * W * 3.8) * (0.42 * (b / 2));
+    const tipDeflPct = ((rootMoment38 * Math.pow(b / 2, 2)) / (3.2 * mat.E * Ixx)) / (b / 2) * 100;
+    const Lhalf = b / 2, muLinear = (0.5 * (wingMass + sparMass)) / Lhalf;
+    const modalFreqHz = (3.516 / (2 * Math.PI * Lhalf * Lhalf)) * Math.sqrt((mat.E * Ixx) / Math.max(0.05, muLinear));
+
+    const gates = [
+      { g: 'Gate 1', name: 'MTOW 起飛重', val: `${mtow.toFixed(2)} kg`, lim: '≤ 4.80 kg', ok: mtow <= 4.80 },
+      { g: 'Gate 1', name: '低雷諾數 Vs', val: `${vStall.toFixed(2)} m/s`, lim: '≤ 11.8 m/s', ok: vStall <= 11.8 },
+      { g: 'Gate 1', name: '靜穩定裕度 SM', val: `${smPct.toFixed(1)}%`, lim: '8–18%', ok: smPct >= 8 && smPct <= 18 },
+      { g: 'Gate 1', name: '最大升阻比 L/D', val: ldMax.toFixed(2), lim: '≥ 12.5', ok: ldMax >= 12.5 },
+      { g: 'Gate 1', name: '3.3V/c 續航', val: `${enduranceMin.toFixed(1)} min`, lim: '≥ 32 min', ok: enduranceMin >= 32 },
+      { g: 'Gate 2', name: 'C1 空載重心', val: `${xCG_C1.toFixed(0)} mm`, lim: `${safeCGFwd.toFixed(0)}–${safeCGAft.toFixed(0)}`, ok: xCG_C1 >= safeCGFwd && xCG_C1 <= safeCGAft },
+      { g: 'Gate 2', name: `主梁 SF (${mat.name})`, val: sparSF.toFixed(2), lim: '≥ 1.50', ok: sparSF >= 1.50 },
+      { g: 'Gate 2', name: '3.8G 翼尖撓度', val: `${tipDeflPct.toFixed(1)}%`, lim: '≤ 5.0%', ok: tipDeflPct <= 5.0 },
+      { g: 'Gate 2', name: '一階機翼共振', val: `${modalFreqHz.toFixed(1)} Hz`, lim: '≥ 18.0 Hz', ok: modalFreqHz >= 18.0 },
+      { g: 'Gate 3', name: '厚面板對齊', val: verified ? 'Verified' : 'Fast Est.', lim: 'Panel Verified', ok: verified }
+    ];
+
+    return {
+      b, cr, ct, S, AR, mac, oew, mtow, W, mat, foil, activeFoilName, compBreakdown,
+      xWingAC, xCG, xNP, smPct, safeCGFwd, safeCGAft,
+      xCG_C1, xCG_C2, xCG_C3_fwd, xCG_C3_aft,
+      Vh, ReMac, clMax3D, vStall, oswaldE, cd0Total, kInduced, ldMax, clBestLD,
+      pElec, enduranceMin, sparSF, sigmaMaxMPa, tipDeflPct, rootMoment38, modalFreqHz, gates
+    };
+  }
+
+  /* ==========================================================================
+     4. History Stack & Logging
+     ========================================================================== */
+  const nowTime = () => new Date().toTimeString().slice(0, 8);
+  const fmtLen = mm => unitSystem === 'field' ? `${mm.toFixed(0)} mm` : `${(mm / 1000).toFixed(3)} m`;
+  const fmtMass = kg => unitSystem === 'field' ? `${(kg * 1000).toFixed(0)} g` : `${kg.toFixed(2)} kg`;
+
+  function commitHistory(label) {
+    historyStack = historyStack.slice(0, historyIdx + 1);
+    historyStack.push({ ts: nowTime(), label, state: { ...state }, precisionMode, activeBranch });
+    if (historyStack.length > 40) historyStack.shift();
+    historyIdx = historyStack.length - 1;
+    evoLog.unshift({ ts: nowTime(), msg: label });
+    updateHistoryUI();
+    renderConsole();
+  }
+  function jumpHistory(idx) {
+    if (idx < 0 || idx >= historyStack.length) return;
+    const snap = historyStack[idx];
+    historyIdx = idx;
+    state = { ...snap.state };
+    activeBranch = snap.activeBranch || 'main';
+    precisionMode = snap.precisionMode || 'est';
+    document.getElementById('materialSelect').value = state.material;
+    updatePrecisionBadge(); updateHistoryUI(); updateAll();
+  }
+  function updateHistoryUI() {
+    document.getElementById('btnUndo').disabled = historyIdx <= 0;
+    document.getElementById('btnRedo').disabled = historyIdx >= historyStack.length - 1;
+    document.getElementById('histCount').textContent = `(${historyIdx + 1}/${historyStack.length})`;
+    const list = document.getElementById('histList');
+    list.innerHTML = historyStack.map((h, i) => `
+      <button class="hist-item ${i === historyIdx ? 'current' : ''}" data-hidx="${i}">
+        <span>${i === historyIdx ? '▸ ' : ''}${escapeHtml(h.label)}</span>
+        <span class="mono" style="font-size:10px; opacity:0.7;">${h.ts}</span>
+      </button>`).reverse().join('');
+    list.querySelectorAll('.hist-item').forEach(b => b.addEventListener('click', () => jumpHistory(parseInt(b.dataset.hidx, 10))));
+  }
+  function addLog(lvl, msg) { logs.push({ ts: nowTime(), lvl, msg }); if (logs.length > 100) logs.shift(); renderConsole(); }
+  function markFastEst() { if (precisionMode !== 'est') { precisionMode = 'est'; updatePrecisionBadge(); } }
+  function updatePrecisionBadge() {
+    const b = document.getElementById('precisionBadge');
+    if (precisionMode === 'verified') { b.className = 'precision-badge verified'; b.textContent = '✓ [Panel Verified]'; }
+    else if (precisionMode === 'solving') { b.className = 'precision-badge solving'; b.textContent = '◌ [Solving...]'; }
+    else { b.className = 'precision-badge est'; b.textContent = '● [Fast Est.]'; }
+  }
+
+  /* ==========================================================================
+     5. KPI Strip, Telemetry HUD & Contextual Body Popover
+     ========================================================================== */
+  function renderKPIStrip(res) {
+    const items = [
+      { id: 'mtow', l: 'MTOW', v: fmtMass(res.mtow), s: res.mtow <= 4.8 ? 'ok' : 'danger' },
+      { id: 'vstall', l: 'Vs Low-Re', v: `${res.vStall.toFixed(1)} m/s`, s: res.vStall <= 11.8 ? 'ok' : 'warn' },
+      { id: 'sm', l: 'SM', v: `${res.smPct.toFixed(1)}%`, s: (res.smPct >= 8 && res.smPct <= 18) ? 'ok' : 'warn' },
+      { id: 'ld', l: 'L/D Max', v: res.ldMax.toFixed(1), s: res.ldMax >= 12.5 ? 'ok' : 'warn' },
+      { id: 'endurance', l: '續航', v: `${res.enduranceMin.toFixed(0)} min`, s: res.enduranceMin >= 32 ? 'ok' : 'danger' },
+      { id: 'spar', l: 'Spar SF', v: res.sparSF.toFixed(2), s: res.sparSF >= 1.5 ? 'ok' : 'danger' }
+    ];
+    const el = document.getElementById('kpiStrip');
+    const warnKeys = Object.keys(envelopeWarnings);
+    const envChip = warnKeys.length ? `<span class="guard-chip" title="Out of Nominal Envelope (Zero Silent Clamp): ${escapeHtml(warnKeys.join(', '))}">⚠ Out of Envelope (${warnKeys.length})</span>` : '';
+    const filChip = filletState === 'FALLBACK_SHARP_JUNCTION' ? `<span class="guard-chip" title="B-Rep Wing-Body Fillet topology failed → degraded to watertight sharp junction">⚠ Fillet Fallback</span>` : '';
+    el.innerHTML = items.map(it => `<button class="kpi-chip" data-kpi="${it.id}" title="點擊開啟白盒公式稽核"><div class="kpi-c-top"><span>${it.l}</span><span class="dot-st ${it.s}"></span></div><div class="kpi-c-val">${it.v}</div></button>`).join('') + envChip + filChip;
+    el.querySelectorAll('.kpi-chip').forEach(b => b.addEventListener('click', () => openAuditModal(b.dataset.kpi, res)));
+
+    // Sync collapsed Design-mode Gate Summary Pill
+    const passCnt = res.gates.filter(g => g.ok).length;
+    const sumDot = document.getElementById('gateSumDot'), sumTxt = document.getElementById('gateSumText');
+    if (sumDot && sumTxt) {
+      const hasAlert = warnKeys.length > 0 || filletState === 'FALLBACK_SHARP_JUNCTION';
+      sumDot.className = `dot-st ${hasAlert ? 'warn' : (passCnt >= 9 ? 'ok' : 'warn')}`;
+      sumTxt.textContent = `Gates ${passCnt}/${res.gates.length} · SM ${res.smPct.toFixed(1)}%${hasAlert ? ' · ⚠' : ''}`;
+    }
+  }
+
+  function renderTelemetryHUD(res) {
+    const card = document.getElementById('telemetryCard'), leg = document.getElementById('heatLegend');
+    if (simMode === 'aero') {
+      card.innerHTML = `<div class="tel-hdr"><span>AERO LIVE · ${renderMode==='pbr'?'STUDIO PBR':'TECH CAD'}</span><span class="mono" style="color:var(--accent-primary);">${escapeHtml(state.airfoil)}</span></div>
+        <div class="tel-grid"><span class="tel-k">CG / NP</span><span class="tel-v">${res.xCG.toFixed(0)} / ${res.xNP.toFixed(0)} mm</span><span class="tel-k">AR / Winglet</span><span class="tel-v">${res.AR.toFixed(2)} / ${state.wingletH}mm</span><span class="tel-k">Re (MAC)</span><span class="tel-v">${(res.ReMac/1e5).toFixed(2)}×10⁵</span><span class="tel-k">CD0 / e</span><span class="tel-v">${res.cd0Total.toFixed(4)} / ${res.oswaldE.toFixed(2)}</span></div>`;
+      leg.innerHTML = `<div>Surface Cp (α=4.0°) · Particle Flow</div><div class="heat-bar"></div><div class="heat-ticks"><span>-1.40</span><span>-0.25</span><span>+0.40</span><span>+1.00</span></div>`;
+    } else if (simMode === 'struct') {
+      card.innerHTML = `<div class="tel-hdr"><span>STRUCT 3.8G BENDING</span><span class="mono" style="color:var(--status-warn);">${res.mat.name}</span></div>
+        <div class="tel-grid"><span class="tel-k">Peak von Mises</span><span class="tel-v">${res.sigmaMaxMPa.toFixed(1)} MPa</span><span class="tel-k">Allowable σ</span><span class="tel-v">${res.mat.allowMPa} MPa</span><span class="tel-k">Safety Factor</span><span class="tel-v" style="color:${res.sparSF>=1.5?'var(--status-ok)':'var(--status-danger)'};">${res.sparSF.toFixed(2)}</span><span class="tel-k">3.8G Tip δ</span><span class="tel-v">${res.tipDeflPct.toFixed(2)}% b/2</span></div>`;
+      leg.innerHTML = `<div>von Mises Stress [MPa]</div><div class="heat-bar"></div><div class="heat-ticks"><span>0</span><span>${(res.sigmaMaxMPa*0.35).toFixed(0)}</span><span>${(res.sigmaMaxMPa*0.7).toFixed(0)}</span><span>${res.sigmaMaxMPa.toFixed(0)}</span></div>`;
+    } else {
+      card.innerHTML = `<div class="tel-hdr"><span>MODAL [Phase 3 Preview]</span><span class="mono" style="color:var(--status-info);">${res.mat.name}</span></div>
+        <div class="tel-grid"><span class="tel-k">1st Bending f₁</span><span class="tel-v" style="color:${res.modalFreqHz>=18?'var(--status-ok)':'var(--status-danger)'};">${res.modalFreqHz.toFixed(1)} Hz</span><span class="tel-k">2nd Torsion f₂</span><span class="tel-v">${(res.modalFreqHz*2.42).toFixed(1)} Hz</span><span class="tel-k">FC BW Margin</span><span class="tel-v">${res.modalFreqHz>=18?'PASS (>18Hz)':'WARN'}</span><span class="tel-k">Wing Ribs</span><span class="tel-v">${state.ribCount} / side</span></div>`;
+      leg.innerHTML = `<div>Normalized Mode Amplitude</div><div class="heat-bar"></div><div class="heat-ticks"><span>0.00</span><span>0.35</span><span>0.70</span><span>1.00</span></div>`;
+    }
+  }
+
+  function openAuditModal(kpiId, res) {
+    const db = {
+      mtow: { t: 'MTOW 質量分解 (Gate 1)', f: 'MTOW = OEW + m_payload', r: [['OEW', fmtMass(res.oew)], ['Payload', fmtMass(state.payloadMass)], ['MTOW', fmtMass(res.mtow)], ['主梁材料', res.mat.name]] },
+      vstall: { t: '低雷諾數失速空速 Vs', f: 'Vs = sqrt(2·W / (ρ·S·CL_max,3D))', r: [['機翼面積 S', `${res.S.toFixed(3)} m²`], ['Re_MAC', res.ReMac.toFixed(0)], ['CL_max,3D', res.clMax3D.toFixed(2)], ['精度模式', precisionMode]] },
+      sm: { t: '靜穩定裕度 Static Margin', f: 'SM = (X_NP - X_CG) / MAC', r: [['基準原點', 'X = 0 (機頭前緣)'], ['MAC', fmtLen(res.mac*1000)], ['X_CG / X_NP', `${fmtLen(res.xCG)} / ${fmtLen(res.xNP)}`], ['Vh', res.Vh.toFixed(3)]] },
+      ld: { t: '最大升阻比 L/D Max', f: '(L/D)_max = 1 / (2·sqrt(CD0·k))', r: [['CD0', res.cd0Total.toFixed(4)], ['AR / e', `${res.AR.toFixed(2)} / ${res.oswaldE.toFixed(3)}`], ['翼端帆高度', `${state.wingletH} mm`], ['翼型', state.airfoil]] },
+      endurance: { t: '3.3V/cell 壓降續航', f: 't_end = (0.82·E_batt / P_elec) × 60', r: [['電池能量', `${state.batteryWh.toFixed(1)} Wh`], ['總電功率', `${res.pElec.toFixed(1)} W`], ['預估續航', `${res.enduranceMin.toFixed(1)} min`]] },
+      spar: { t: `主梁強度與一階共振 (${res.mat.name})`, f: 'SF = σ_allow / σ_max,  f₁ = (3.516 / 2πL²)·sqrt(EI/μ)', r: [['管材 OD×t', `${state.sparOD}×${state.sparWall} mm`], ['極限應力', `${res.sigmaMaxMPa.toFixed(1)} MPa`], ['安全係數 SF', res.sparSF.toFixed(2)], ['一階共振 f₁', `${res.modalFreqHz.toFixed(1)} Hz`]] }
+    }[kpiId];
+    document.getElementById('auditTitle').textContent = db.t;
+    document.getElementById('auditBody').innerHTML = `<div class="formula-box">${escapeHtml(db.f)}</div><table class="data-table"><thead><tr><th>稽核項</th><th>即時數值</th></tr></thead><tbody>${db.r.map(x => `<tr><td>${escapeHtml(x[0])}</td><td>${escapeHtml(x[1])}</td></tr>`).join('')}</tbody></table>`;
+    document.getElementById('auditModal').classList.add('open');
+  }
+
+  let hoveredBody = null;
+  let workspaceMode = 'design';
+  let pbrLightPreset = 'soft'; // 'soft' | 'rim' | 'hangar'
+
+  function renderBodyPills() {
+    const wrap = document.getElementById('bodyPillsWrap');
+    wrap.innerHTML = BODIES.map(b => `<button class="body-pill ${activeBodyPop === b.id ? 'active' : ''}" data-body="${b.id}"><span class="bp-swatch" style="background:${b.swatch};"></span><span>${b.label}</span></button>`).join('');
+    wrap.querySelectorAll('.body-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeBodyPop = (activeBodyPop === btn.dataset.body) ? null : btn.dataset.body;
+        renderBodyPills(); renderBodyPopover(latestRes);
+      });
+      btn.addEventListener('mouseenter', () => { hoveredBody = btn.dataset.body; if (latestRes) render3DViewport(latestRes); });
+      btn.addEventListener('mouseleave', () => { if (hoveredBody === btn.dataset.body) { hoveredBody = null; if (latestRes) render3DViewport(latestRes); } });
+    });
+  }
+
+  function smartRow(key, lbl, min, max, step, unit, redFn) {
+    const v = state[key], red = redFn ? redFn(v) : false;
+    return `<div class="param-row"><div class="param-lbl"><span>${lbl}</span><span class="mono" style="color:var(--text-muted);">${unit}</span></div>
+      <div class="param-ctrl"><input type="range" data-sp="${key}" min="${min}" max="${max}" step="${step}" value="${v}" /><input type="text" class="smart-input ${red?'redline':''}" data-st="${key}" data-unit="${unit}" value="${v} ${unit}" /></div></div>`;
+  }
+
+  function renderBodyPopover(res) {
+    const pop = document.getElementById('bodyPopover');
+    if (!activeBodyPop) { pop.classList.remove('open'); return; }
+    pop.classList.add('open');
+    const tMap = { wing: 'Main Wing 真實翼型放樣與翼端帆', fuselage: 'Fuselage 多站位剖面放樣', spar: `Main Spar 主梁 (${res.mat.name})`, tail: 'Empennage 尾翼組', prop: 'Battery Rail 電池滑軌', bom: 'Payload & BOM 重心' };
+    const inner = {
+      wing: `${smartRow('wingSpan', '翼展 b', 1400, 2400, 10, 'mm', v => v > 2300 || Boolean(envelopeWarnings.wingSpan))}
+        ${smartRow('rootChord', '翼根弦長 c_r', 240, 420, 5, 'mm', () => Boolean(envelopeWarnings.rootChord))}
+        ${smartRow('dihedral', '上反角 Dihedral', -5, 15, 0.5, 'deg', () => Boolean(envelopeWarnings.dihedral))}
+        ${smartRow('wingX', '主翼前緣 X_wing', 240, 440, 5, 'mm', () => res.smPct < 8 || res.smPct > 18)}
+        ${smartRow('wingletH', '翼端帆高度 Winglet', 0, 180, 5, 'mm', null)}
+        ${smartRow('wingletCant', '小翼傾角 Cant', -15, 75, 1, 'deg', () => Boolean(envelopeWarnings.wingletCant))}
+        ${smartRow('ribCount', '內部翼肋數 (單側)', 4, 16, 1, 'pcs', null)}
+        <div style="display:flex; gap:6px;"><select class="select-hud" id="popAirfoil" style="flex:1;">${Object.keys(AIRFOIL_DB).map(k=>`<option value="${escapeHtml(k)}" ${state.airfoil===k?'selected':''}>${escapeHtml(k)}</option>`).join('')}</select><button class="mini-btn" id="popImportDat">匯入 .dat</button></div>`,
+      fuselage: `${smartRow('fuselageLen', '機身全長 L_f', 1000, 1500, 10, 'mm', null)}
+        ${smartRow('fuseWidth', '座艙剖面寬度 W_f', 80, 160, 4, 'mm', null)}
+        ${smartRow('fuseRoundness', '剖面氣動圓潤度', 0.2, 1.0, 0.05, '-', null)}`,
+      spar: `${smartRow('sparOD', '管材外徑 OD', 12, 26, 0.5, 'mm', () => res.sparSF < 1.5)}${smartRow('sparWall', '管材壁厚 t', 1.0, 3.0, 0.1, 'mm', () => res.sparSF < 1.5)}`,
+      tail: `${smartRow('tailArm', '尾翼力臂 l_t', 520, 860, 10, 'mm', null)}${smartRow('hTailArea', '平尾面積 S_h', 0.06, 0.14, 0.004, 'm²', () => res.Vh < 0.42)}`,
+      prop: `${smartRow('batteryWh', '電池能量 Wh', 88, 222, 4, 'Wh', null)}${smartRow('batteryX', '電池滑軌 X_batt', 180, 340, 5, 'mm', () => res.smPct < 8 || res.smPct > 18)}`,
+      bom: `${smartRow('payloadMass', '酬載質量 m_pay', 0.2, 1.5, 0.05, 'kg', () => res.mtow > 4.8)}`
+    }[activeBodyPop];
+
+    let compAeroHtml = '';
+    if (compAeroOverrides[activeBodyPop] && res.compBreakdown && res.compBreakdown[activeBodyPop]) {
+      const ov = compAeroOverrides[activeBodyPop];
+      const cb = res.compBreakdown[activeBodyPop];
+      const isOvr = !ov.includeInAero || ov.transitionMode !== 'INHERITED' || ov.airfoilOverride !== null;
+      compAeroHtml = `<div class="comp-aero-box">
+        <div class="comp-aero-hdr"><span>Per-Component Aero [Phase 1B]</span><div style="display:flex; gap:4px; align-items:center;"><span class="ov-badge ${isOvr?'ovr':'inh'}">${isOvr?'Overridden':'Inherited'}</span>${isOvr?'<button class="mini-btn" id="btnResetCompAero">Reset</button>':''}</div></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:11px;">
+          <label style="display:flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" id="chkIncludeAero" ${ov.includeInAero?'checked':''}/> 參與氣動求解</label>
+          <select class="select-hud" id="selCompTrans" style="height:22px; font-size:10.5px;">
+            <option value="INHERITED" ${ov.transitionMode==='INHERITED'?'selected':''}>轉捩: Inherited</option>
+            <option value="FREE" ${ov.transitionMode==='FREE'?'selected':''}>轉捩: Free</option>
+            <option value="FORCED_TRIP" ${ov.transitionMode==='FORCED_TRIP'?'selected':''}>轉捩: Forced Trip</option>
+          </select>
+        </div>
+        <div class="contrib-grid">
+          <span>C_L 佔比: <strong>${cb.clShare.toFixed(1)}%</strong></span>
+          <span>Re_MAC: <strong style="color:${cb.lowReWarning?'#FCD34D':'var(--text-primary)'};">${(cb.reMac/1e5).toFixed(2)}×10⁵${cb.lowReWarning?' ⚠':''}</strong></span>
+          <span>C_Di: <strong>${cb.cdi.toFixed(4)}</strong></span>
+          <span>C_D0: <strong>${cb.cd0.toFixed(4)}</strong></span>
+        </div>
+      </div>`;
+    }
+
+    pop.innerHTML = `<div class="bp-hdr"><span>${tMap[activeBodyPop]}</span><button class="mini-btn" id="btnCloseBodyPop">✕</button></div>${inner}${compAeroHtml}`;
+    pop.querySelector('#btnCloseBodyPop').addEventListener('click', () => { activeBodyPop = null; renderBodyPills(); pop.classList.remove('open'); });
+    const chkAero = pop.querySelector('#chkIncludeAero');
+    if (chkAero) chkAero.addEventListener('change', e => { compAeroOverrides[activeBodyPop].includeInAero = e.target.checked; markFastEst(); addLog('info', `Per-Component Aero: ${activeBodyPop}.include_in_aero = ${e.target.checked}`); updateAll(); });
+    const selTr = pop.querySelector('#selCompTrans');
+    if (selTr) selTr.addEventListener('change', e => { compAeroOverrides[activeBodyPop].transitionMode = e.target.value; markFastEst(); addLog('info', `Per-Component Aero: ${activeBodyPop}.transition_mode = ${e.target.value}`); updateAll(); });
+    const btnRst = pop.querySelector('#btnResetCompAero');
+    if (btnRst) btnRst.addEventListener('click', () => { compAeroOverrides[activeBodyPop] = { airfoilOverride: null, includeInAero: true, transitionMode: 'INHERITED', tripXc: 0.15 }; markFastEst(); addLog('info', `Per-Component Aero: ${activeBodyPop} reset to Inherited.`); updateAll(); });
+    pop.querySelectorAll('input[data-sp]').forEach(rng => {
+      rng.addEventListener('input', e => {
+        const k = e.target.dataset.sp;
+        const resV = applyParamValue(k, parseFloat(e.target.value));
+        if (!resV.ok) return;
+        const txt = pop.querySelector(`input[data-st="${k}"]`);
+        if (txt) txt.value = `${resV.value} ${txt.dataset.unit}`;
+        markFastEst(); updateAll({ skipPopoverRebuild: true });
+      });
+      rng.addEventListener('change', e => {
+        commitHistory(`調整 ${e.target.dataset.sp} → ${state[e.target.dataset.sp]}`);
+        triggerBRepRebuild(`Slider ${e.target.dataset.sp}`);
+        renderBodyPopover(latestRes);
+      });
+    });
+    pop.querySelectorAll('input[data-st]').forEach(txt => txt.addEventListener('change', e => {
+      const k = e.target.dataset.st, u = e.target.dataset.unit;
+      const resV = applyParamValue(k, parseSmartValue(e.target.value, u));
+      if (resV.ok) {
+        markFastEst(); commitHistory(`直覺輸入 ${k} → ${resV.value} ${u} [${resV.status}]`); triggerBRepRebuild(`Input ${k}`); updateAll();
+      } else {
+        e.target.classList.add('redline');
+        e.target.value = `${state[k]} ${u}`;
+      }
+    }));
+    const af = pop.querySelector('#popAirfoil'); if (af) af.addEventListener('change', e => { state.airfoil = e.target.value; markFastEst(); commitHistory(`切換翼型 ${state.airfoil}`); updateAll(); });
+    const imp = pop.querySelector('#popImportDat'); if (imp) imp.addEventListener('click', () => document.getElementById('datFileInput').click());
+  }
+
+  /* ==========================================================================
+     6. Upgraded 3D Engine: True Thick-Airfoil Lofting, Studio PBR Lighting,
+        Winglets, Multi-Station Rounded Fuselage, Internal Ribs & Live Physics
+     ========================================================================== */
+  function project3D(pt, w, h) {
+    const cx = pt[0] - state.fuselageLen * 0.42, cy = pt[1], cz = pt[2];
+    const cosY = Math.cos(cam.yaw), sinY = Math.sin(cam.yaw), cosP = Math.cos(cam.pitch), sinP = Math.sin(cam.pitch);
+    const x1 = cx * cosY - cy * sinY, y1 = cx * sinY + cy * cosY;
+    const y2 = y1 * cosP - cz * sinP, z2 = y1 * sinP + cz * cosP;
+    const scale = Math.min(w, h) / 1820 * cam.zoom;
+    const persp = 1 / Math.max(0.15, 1 + y2 * 0.00016);
+    return { x: w * 0.5 + x1 * scale * persp, y: h * 0.49 - z2 * scale * persp, depth: y2 };
+  }
+
+  function heatColor(t, alpha = 0.90) {
+    const c = Math.max(0, Math.min(1, t));
+    const st = [[29,78,216],[56,189,248],[34,197,94],[245,158,11],[239,68,68]];
+    const sc = c * (st.length - 1), i = Math.min(st.length - 2, Math.floor(sc)), f = sc - i;
+    return `rgba(${Math.round(st[i][0]+(st[i+1][0]-st[i][0])*f)},${Math.round(st[i][1]+(st[i+1][1]-st[i][1])*f)},${Math.round(st[i][2]+(st[i+1][2]-st[i][2])*f)},${alpha})`;
+  }
+
+  function shadePBR(pts, baseRGB, alpha = 0.96, carbonPattern = false) {
+    const a = pts[0], b = pts[1], c = pts[2];
+    const ux = b[0]-a[0], uy = b[1]-a[1], uz = b[2]-a[2];
+    const vx = c[0]-a[0], vy = c[1]-a[1], vz = c[2]-a[2];
+    let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
+    const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+    const presets = {
+      soft:   { lx: -0.45, ly: -0.35, lz: 0.82, amb: 0.44, diff: 0.56, sp: 1.0 },
+      rim:    { lx:  0.62, ly: -0.58, lz: 0.52, amb: 0.24, diff: 0.78, sp: 1.55 },
+      hangar: { lx: -0.15, ly:  0.10, lz: 0.98, amb: 0.58, diff: 0.45, sp: 0.75 }
+    };
+    const lp = presets[pbrLightPreset] || presets.soft;
+    const dot = Math.max(0, Math.abs(nx * lp.lx + ny * lp.ly + nz * lp.lz));
+    const spec = Math.pow(dot, 8) * (carbonPattern ? 52 : 34) * lp.sp;
+    const k = lp.amb + lp.diff * dot;
+    const r = Math.min(255, Math.round(baseRGB[0] * k + spec));
+    const g = Math.min(255, Math.round(baseRGB[1] * k + spec));
+    const bl = Math.min(255, Math.round(baseRGB[2] * k + spec));
+    return `rgba(${r},${g},${bl},${alpha})`;
+  }
+
+  function render3DViewport(res, transparentBg = false, targetCanvas = null) {
+    const canvas = targetCanvas || document.getElementById('viewport3d');
+    const w = targetCanvas ? targetCanvas.width : window.innerWidth;
+    const h = targetCanvas ? targetCanvas.height : window.innerHeight;
+    const dpr = targetCanvas ? 1 : (window.devicePixelRatio || 1);
+    if (!targetCanvas) { const tw = Math.floor(w * dpr), th = Math.floor(h * dpr); if (canvas.width !== tw || canvas.height !== th) { canvas.width = tw; canvas.height = th; } }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const isPBR = renderMode === 'pbr';
+    const ex = explodeAmount;
+    const halfSpan = state.wingSpan / 2, cr = state.rootChord, ct = cr * state.taperRatio, wx = state.wingX;
+
+    // Reference Floor Grid or PBR Soft Contact Shadow
+    if (!transparentBg) {
+      if (isPBR) {
+        const sh = project3D([state.fuselageLen * 0.45, 0, -135], w, h);
+        const grad = ctx.createRadialGradient(sh.x, sh.y, 18, sh.x, sh.y, 290 * cam.zoom);
+        grad.addColorStop(0, 'rgba(0,0,0,0.48)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.ellipse(sh.x, sh.y, 290 * cam.zoom, 115 * cam.zoom, 0, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.strokeStyle = 'rgba(100, 116, 139, 0.16)'; ctx.lineWidth = 1;
+        for (let gx = -400; gx <= 1600; gx += 200) {
+          const a = project3D([gx,-1400,-140], w, h), b = project3D([gx,1400,-140], w, h);
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        }
+        for (let gy = -1400; gy <= 1400; gy += 200) {
+          const a = project3D([-400,gy,-140], w, h), b = project3D([1600,gy,-140], w, h);
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        }
+      }
+    }
+
+    const quads = [];
+    const nSpan = 8, nChord = 5;
+    const skinAlpha = (overlays.ribs || cutawayActive) ? 0.30 : (isPBR ? 0.96 : 0.72);
+    const dihRad = (state.dihedral * Math.PI) / 180;
+
+    // Wing Bending / Modal Elastic Deflection Function
+    function wingBendZ(u) {
+      if (simMode === 'struct') {
+        const deflMM = (res.tipDeflPct / 100) * halfSpan * 1.8; // 1.8x visual scale for clarity
+        return deflMM * Math.pow(u, 2.2);
+      }
+      if (simMode === 'modal') {
+        const osc = animEnabled ? Math.sin(animPhase * 4.5) : 0.85;
+        return 52 * osc * Math.pow(u, 2.1);
+      }
+      return 0;
+    }
+
+    // 1. TRUE THICK AIRFOIL 3D WING LOFTING + WINGLETS
+    for (const side of [-1, 1]) {
+      const yEx = side * ex * 150, zEx = ex * 75;
+      for (let i = 0; i < nSpan; i++) {
+        const u0 = i / nSpan, u1 = (i + 1) / nSpan;
+        const y0 = side * u0 * halfSpan + yEx, y1 = side * u1 * halfSpan + yEx;
+        const c0 = cr + (ct - cr) * u0, c1 = cr + (ct - cr) * u1;
+        const le0 = wx + 0.15 * (cr - c0), le1 = wx + 0.15 * (cr - c1);
+        const zb0 = 26 + Math.tan(dihRad) * (u0 * halfSpan) + zEx + wingBendZ(u0);
+        const zb1 = 26 + Math.tan(dihRad) * (u1 * halfSpan) + zEx + wingBendZ(u1);
+
+        for (let j = 0; j < nChord; j++) {
+          const v0 = j / nChord, v1 = (j + 1) / nChord;
+          if (cutawayActive && side === -1 && (le0 + v0 * c0) < cutawayX) continue;
+          for (const isUpper of [false, true]) {
+            const z00 = zb0 + airfoilZ(v0, isUpper, res.foil) * c0 * 1.35;
+            const z01 = zb0 + airfoilZ(v1, isUpper, res.foil) * c0 * 1.35;
+            const z11 = zb1 + airfoilZ(v1, isUpper, res.foil) * c1 * 1.35;
+            const z10 = zb1 + airfoilZ(v0, isUpper, res.foil) * c1 * 1.35;
+            const pts = isUpper
+              ? [[le0+v0*c0,y0,z00],[le0+v1*c0,y0,z01],[le1+v1*c1,y1,z11],[le1+v0*c1,y1,z10]]
+              : [[le0+v0*c0,y0,z00],[le1+v0*c1,y1,z10],[le1+v1*c1,y1,z11],[le0+v1*c0,y0,z01]];
+            let fill;
+            if (simMode === 'struct') {
+              fill = heatColor(Math.pow(1 - u0, 1.8) * (1 - Math.abs(v0 - 0.25) * 1.1), skinAlpha);
+            } else if (simMode === 'modal') {
+              fill = heatColor(Math.pow(u0, 1.5), skinAlpha);
+            } else if (precisionMode === 'verified') {
+              const cp = (isUpper ? -1.25 : 0.35) * Math.exp(-3.4 * v0) * Math.sqrt(Math.max(0.08, 1 - u0 * u0 * 0.85)) + 0.45 * v0;
+              fill = heatColor((cp + 1.4) / 2.4, skinAlpha);
+            } else if (isPBR) {
+              const base = activeBodyPop === 'wing' ? [70, 130, 235] : (isUpper ? res.mat.pbrBase : res.mat.pbrBase.map(v => Math.max(20, v - 22)));
+              fill = shadePBR(pts, base, skinAlpha, state.material === 'cfrp');
+            } else {
+              fill = activeBodyPop === 'wing' ? `rgba(59,130,246,${skinAlpha*0.6})` : shadePBR(pts, isUpper ? [130, 146, 168] : [102, 118, 140], skinAlpha * 0.72, false);
+            }
+            quads.push({
+              part: 'wing', pts, fill,
+              stroke: isPBR ? 'rgba(255,255,255,0.08)' : 'rgba(203, 213, 225, 0.30)'
+            });
+          }
+        }
+      }
+
+      // Parametric Winglet at Wingtip (with Cant Angle)
+      if (state.wingletH > 0) {
+        const yt = side * halfSpan + yEx;
+        const letip = wx + 0.15 * (cr - ct);
+        const ztip = 26 + Math.tan(dihRad) * halfSpan + zEx + wingBendZ(1);
+        const cantRad = ((state.wingletCant || 15) * Math.PI) / 180;
+        const wlDy = Math.sin(cantRad) * state.wingletH;
+        const wlDz = Math.cos(cantRad) * state.wingletH;
+        const wlPts = [
+          [letip, yt, ztip], [letip + ct, yt, ztip],
+          [letip + ct * 1.05, yt + side * wlDy, ztip + wlDz],
+          [letip + ct * 0.45, yt + side * wlDy, ztip + wlDz]
+        ];
+        quads.push({
+          part: 'wing', pts: wlPts,
+          fill: isPBR ? shadePBR(wlPts, [59, 130, 246], 0.94, false) : 'rgba(59, 130, 246, 0.52)',
+          stroke: isPBR ? 'rgba(255,255,255,0.18)' : 'rgba(147, 197, 253, 0.7)'
+        });
+      }
+    }
+
+    // 2. MULTI-STATION ROUNDED LOFTED FUSELAGE (8-sided smooth cross-sections)
+    const fLen = state.fuselageLen, fw = state.fuseWidth / 2, rFactor = state.fuseRoundness;
+    const fStations = [
+      { x: 0,           rx: 12,        rz: 12 },
+      { x: fLen * 0.14, rx: fw * 0.85, rz: fw * 0.78 },
+      { x: fLen * 0.36, rx: fw,        rz: fw * 0.88 },
+      { x: fLen * 0.56, rx: fw * 0.82, rz: fw * 0.74 },
+      { x: fLen * 0.78, rx: 22,        rz: 20 },
+      { x: fLen,        rx: 9,         rz: 11 }
+    ];
+    const nRing = 8;
+    const fAlpha = (cutawayActive || ex > 0.15 || overlays.ribs) ? 0.20 : (isPBR ? 0.95 : 0.75);
+    function ringPt(st, k) {
+      const ang = (k / nRing) * Math.PI * 2;
+      const c = Math.cos(ang), s = Math.sin(ang);
+      const exp = 2 - rFactor; // 1.0 = diamond/boxy, 2.0 = super-elliptic rounded
+      const y = Math.sign(c) * Math.pow(Math.abs(c), 1 / exp) * st.rx;
+      const z = Math.sign(s) * Math.pow(Math.abs(s), 1 / exp) * st.rz;
+      return [st.x, y, z];
+    }
+    for (let i = 0; i < fStations.length - 1; i++) {
+      const s0 = fStations[i], s1 = fStations[i + 1];
+      for (let k = 0; k < nRing; k++) {
+        if (cutawayActive && s0.x < cutawayX && k >= 4) continue;
+        const pts = [ringPt(s0, k), ringPt(s1, k), ringPt(s1, (k + 1) % nRing), ringPt(s0, (k + 1) % nRing)];
+        const base = activeBodyPop === 'fuselage' ? [68, 128, 232] : (isPBR ? [210, 218, 228] : [115, 130, 152]);
+        quads.push({
+          part: 'fuselage', pts,
+          fill: shadePBR(pts, base, fAlpha, false),
+          stroke: isPBR ? 'rgba(15,23,42,0.14)' : 'rgba(203, 213, 225, 0.28)'
+        });
+      }
+    }
+
+    // Internal Battery & Payload (visible on Cutaway / Explode / Ribs)
+    if (cutawayActive || ex > 0.05 || overlays.ribs) {
+      const bx = state.batteryX - ex * 90, bz = 10 + ex * 95;
+      quads.push({ part: 'prop', pts: [[bx-55,-26,bz],[bx+55,-26,bz],[bx+55,26,bz],[bx-55,26,bz]], fill: 'rgba(245,158,11,0.88)', stroke: '#FDE68A' });
+      const px = wx + 0.18 * (res.mac * 1000), pz = -14 - ex * 95;
+      quads.push({ part: 'bom', pts: [[px-36,-24,pz],[px+36,-24,pz],[px+36,24,pz],[px-36,24,pz]], fill: 'rgba(34,197,94,0.82)', stroke: '#BBF7D0' });
+    }
+
+    // 3. Empennage
+    const tx = wx + state.tailArm + ex * 160;
+    const hSpan = Math.sqrt(state.hTailArea * 4.2) * 1000, hCh = (state.hTailArea * 1e6) / hSpan;
+    const hPts = [[tx,-hSpan/2,20],[tx+hCh,-hSpan/2,20],[tx+hCh,hSpan/2,20],[tx,hSpan/2,20]];
+    const vH = Math.sqrt(state.vTailArea * 1.8) * 1000, vCh = (state.vTailArea * 1e6) / vH;
+    const vPts = [[tx,0,12],[tx+vCh,0,12],[tx+vCh,0,12+vH],[tx+vCh*0.25,0,12+vH]];
+    const tBase = activeBodyPop === 'tail' ? [70, 130, 235] : (isPBR ? res.mat.pbrBase : [132, 148, 170]);
+    quads.push({ part: 'tail', pts: hPts, fill: shadePBR(hPts, tBase, isPBR ? 0.94 : 0.72), stroke: 'rgba(203,213,225,0.42)' });
+    quads.push({ part: 'tail', pts: vPts, fill: shadePBR(vPts, tBase, isPBR ? 0.94 : 0.72), stroke: 'rgba(203,213,225,0.42)' });
+
+    // Painter's Sort & Render Surfaces
+    if (!targetCanvas) partHitBoxes = [];
+    const proj = quads.map(q => {
+      const pPts = q.pts.map(pt => project3D(pt, w, h));
+      return { ...q, pPts, avgDepth: pPts.reduce((s, p) => s + p.depth, 0) / pPts.length };
+    }).sort((a, b) => b.avgDepth - a.avgDepth);
+
+    for (const q of proj) {
+      ctx.beginPath(); ctx.moveTo(q.pPts[0].x, q.pPts[0].y);
+      for (let i = 1; i < q.pPts.length; i++) ctx.lineTo(q.pPts[i].x, q.pPts[i].y);
+      ctx.closePath(); ctx.fillStyle = q.fill; ctx.fill();
+      ctx.strokeStyle = q.stroke; ctx.lineWidth = isPBR ? 0.6 : 0.85; ctx.stroke();
+      if (!targetCanvas) {
+        const xs = q.pPts.map(p => p.x), ys = q.pPts.map(p => p.y);
+        partHitBoxes.push({ part: q.part, minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) });
+      }
+    }
+
+    // 4. AUTOMATIC INTERNAL STRUCTURE: Parametric Wing Ribs + 3K CFRP Spar
+    if (overlays.ribs || cutawayActive || ex > 0.05) {
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)'; ctx.lineWidth = 1.1;
+      for (const side of [-1, 1]) {
+        const yEx = side * ex * 150, zEx = ex * 75;
+        for (let r = 1; r <= state.ribCount; r++) {
+          const u = r / (state.ribCount + 0.5);
+          const y = side * u * halfSpan + yEx, c = cr + (ct - cr) * u, le = wx + 0.15 * (cr - c);
+          const zb = 26 + Math.tan(dihRad) * (u * halfSpan) + zEx + wingBendZ(u);
+          ctx.beginPath();
+          for (let s = 0; s <= 6; s++) {
+            const xc = s / 6, p = project3D([le + xc * c, y, zb + airfoilZ(xc, true, res.foil) * c * 1.35], w, h);
+            if (s === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+          }
+          for (let s = 6; s >= 0; s--) {
+            const xc = s / 6, p = project3D([le + xc * c, y, zb + airfoilZ(xc, false, res.foil) * c * 1.35], w, h);
+            ctx.lineTo(p.x, p.y);
+          }
+          ctx.closePath(); ctx.stroke();
+        }
+      }
+    }
+
+    // Main Spar
+    const spZ = 28 + ex * 135;
+    const spL = project3D([wx + 0.28 * cr, -halfSpan * 0.88, spZ + wingBendZ(0.88)], w, h);
+    const spC = project3D([wx + 0.28 * cr, 0, spZ], w, h);
+    const spR = project3D([wx + 0.28 * cr, halfSpan * 0.88, spZ + wingBendZ(0.88)], w, h);
+    ctx.beginPath(); ctx.moveTo(spL.x, spL.y); ctx.quadraticCurveTo(spC.x, spC.y, spR.x, spR.y);
+    ctx.strokeStyle = (simMode === 'struct' || activeBodyPop === 'spar' || overlays.ribs || ex > 0.05) ? '#38BDF8' : 'rgba(245, 158, 11, 0.55)';
+    ctx.lineWidth = (simMode === 'struct' || activeBodyPop === 'spar' || overlays.ribs || ex > 0.05) ? 3.4 : 1.7;
+    ctx.stroke();
+    if (!targetCanvas) {
+      partHitBoxes.push({ part: 'spar', minX: Math.min(spL.x, spR.x) - 6, maxX: Math.max(spL.x, spR.x) + 6, minY: Math.min(spL.y, spC.y, spR.y) - 8, maxY: Math.max(spL.y, spC.y, spR.y) + 8 });
+    }
+
+    // 5. ANIMATED 3D PARTICLE STREAMLINES & WINGTIP VORTICES
+    if (overlays.stream && simMode === 'aero' && !transparentBg) {
+      const spanStations = [-0.96, -0.60, -0.24, 0.24, 0.60, 0.96];
+      spanStations.forEach((u, si) => {
+        const yBase = u * halfSpan, isTip = Math.abs(u) > 0.9;
+        const trail = [];
+        ctx.beginPath();
+        for (let k = 0; k <= 26; k++) {
+          const x = -180 + k * 72;
+          let z = 40 + Math.abs(u) * 22, y = yBase;
+          if (x > wx && x < wx + cr) z += 24 * Math.sin(((x - wx) / cr) * Math.PI);
+          else if (x >= wx + cr) {
+            const dx = (x - (wx + cr)) / 650;
+            z -= 26 * dx;
+            if (isTip) { y += Math.sign(u) * 24 * Math.sin(dx * 11); z += 24 * Math.cos(dx * 11); }
+          }
+          const p = project3D([x, y, z], w, h);
+          trail.push(p);
+          if (k === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+        }
+        ctx.strokeStyle = isTip ? 'rgba(56, 189, 248, 0.45)' : 'rgba(59, 130, 246, 0.28)';
+        ctx.lineWidth = isTip ? 1.4 : 1.0; ctx.stroke();
+
+        // Moving glowing airflow particles along each streamline
+        if (animEnabled) {
+          for (let m = 0; m < 2; m++) {
+            const tIdx = (((animPhase * 8 + si * 3.7 + m * 13) % 25) + 25) % 25;
+            const i0 = Math.floor(tIdx), f = tIdx - i0;
+            const p0 = trail[i0], p1 = trail[Math.min(26, i0 + 1)];
+            const px = p0.x + (p1.x - p0.x) * f, py = p0.y + (p1.y - p0.y) * f;
+            ctx.beginPath(); ctx.arc(px, py, isTip ? 2.6 : 2.0, 0, Math.PI * 2);
+            ctx.fillStyle = isTip ? '#7DD3FC' : '#93C5FD'; ctx.fill();
+          }
+        }
+      });
+    }
+
+    if (transparentBg) return;
+
+    // Cutaway Section Plane
+    if (cutawayActive) {
+      const cPts = [[cutawayX,-170,-90],[cutawayX,170,-90],[cutawayX,170,115],[cutawayX,-170,115]].map(pt => project3D(pt, w, h));
+      ctx.save(); ctx.beginPath(); ctx.moveTo(cPts[0].x, cPts[0].y);
+      for (let i = 1; i < 4; i++) ctx.lineTo(cPts[i].x, cPts[i].y);
+      ctx.closePath(); ctx.fillStyle = 'rgba(245, 158, 11, 0.08)'; ctx.fill();
+      ctx.setLineDash([4, 3]); ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 1.4; ctx.stroke(); ctx.restore();
+    }
+
+    // CG / AC / NP + Safe Window
+    if (overlays.cg) {
+      const pFwd = project3D([res.safeCGFwd, 0, 72], w, h), pAft = project3D([res.safeCGAft, 0, 72], w, h);
+      ctx.strokeStyle = '#22C55E'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(pFwd.x, pFwd.y); ctx.lineTo(pAft.x, pAft.y); ctx.stroke();
+      const marks = [
+        { x: res.xCG, lbl: `CG ${res.xCG.toFixed(0)}`, c: (res.smPct>=8&&res.smPct<=18)?'#22C55E':'#EF4444', dx: -52, dy: -28 },
+        { x: res.xWingAC, lbl: `AC ${res.xWingAC.toFixed(0)}`, c: '#38BDF8', dx: 14, dy: 28 },
+        { x: res.xNP, lbl: `NP ${res.xNP.toFixed(0)}`, c: '#F59E0B', dx: 20, dy: -28 }
+      ];
+      for (const m of marks) {
+        const mp = project3D([m.x, 0, 72], w, h);
+        ctx.beginPath(); ctx.moveTo(mp.x, mp.y); ctx.lineTo(mp.x + m.dx*0.65, mp.y + m.dy); ctx.strokeStyle = m.c; ctx.lineWidth = 1; ctx.stroke();
+        ctx.beginPath(); ctx.arc(mp.x, mp.y, 4.2, 0, Math.PI*2); ctx.fillStyle = m.c; ctx.fill();
+        ctx.font = '700 10.5px "JetBrains Mono", monospace'; ctx.fillStyle = m.c;
+        ctx.fillText(m.lbl, mp.x + m.dx, mp.y + m.dy + (m.dy < 0 ? -3 : 10));
+      }
+    }
+
+    // Test Bench 3D Kinematic / Quasi-Steady Control-Surface & FRD Vector Overlay [Phase 2]
+    if (testBench.open && testBench.armed && !transparentBg) {
+      const drawVec = (p0, p1, color, label) => {
+        const s0 = project3D(p0, w, h), s1 = project3D(p1, w, h);
+        ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.lineTo(s1.x, s1.y); ctx.stroke();
+        const ang = Math.atan2(s1.y - s0.y, s1.x - s0.x);
+        ctx.beginPath(); ctx.moveTo(s1.x, s1.y);
+        ctx.lineTo(s1.x - 8 * Math.cos(ang - 0.45), s1.y - 8 * Math.sin(ang - 0.45));
+        ctx.lineTo(s1.x - 8 * Math.cos(ang + 0.45), s1.y - 8 * Math.sin(ang + 0.45));
+        ctx.closePath(); ctx.fill();
+        if (label) { ctx.font = '700 10px "JetBrains Mono", monospace'; ctx.fillText(label, s1.x + 5, s1.y - 3); }
+        ctx.restore();
+      };
+      // Aileron (+deg => right aileron down (-Z in viewport) => +lift on right wing => roll left)
+      if (testBench.aileron !== 0) {
+        const dzAil = -Math.sin((testBench.aileron * Math.PI) / 180) * 55;
+        const rY = halfSpan * 0.72, lY = -halfSpan * 0.72;
+        const aX = wx + cr * 0.78, zMid = 26 + Math.tan(dihRad) * rY;
+        const rPts = [[aX, rY-90, zMid], [aX+55, rY-90, zMid+dzAil], [aX+55, rY+90, zMid+dzAil], [aX, rY+90, zMid]].map(p => project3D(p, w, h));
+        const lPts = [[aX, lY-90, zMid], [aX+55, lY-90, zMid-dzAil], [aX+55, lY+90, zMid-dzAil], [aX, lY+90, zMid]].map(p => project3D(p, w, h));
+        [rPts, lPts].forEach(pts => { ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y)); ctx.closePath(); ctx.fillStyle = 'rgba(245,158,11,0.72)'; ctx.fill(); ctx.strokeStyle = '#FDE68A'; ctx.lineWidth = 1.2; ctx.stroke(); });
+        drawVec([aX+25, rY, zMid], [aX+25, rY, zMid + testBench.aileron * 4.5], '#F59E0B', `ΔL_R`);
+        drawVec([aX+25, lY, zMid], [aX+25, lY, zMid - testBench.aileron * 4.5], '#F59E0B', `ΔL_L`);
+      }
+      // Elevator (+deg => TE down (-Z in viewport) => +tail lift (+Z) => nose-down pitch (-My))
+      if (testBench.elevator !== 0) {
+        const dzEle = -Math.sin((testBench.elevator * Math.PI) / 180) * 48;
+        const ePts = [[tx+hCh*0.65, -hSpan*0.45, 20], [tx+hCh, -hSpan*0.45, 20+dzEle], [tx+hCh, hSpan*0.45, 20+dzEle], [tx+hCh*0.65, hSpan*0.45, 20]].map(p => project3D(p, w, h));
+        ctx.beginPath(); ctx.moveTo(ePts[0].x, ePts[0].y); ePts.slice(1).forEach(p => ctx.lineTo(p.x, p.y)); ctx.closePath();
+        ctx.fillStyle = 'rgba(56,189,248,0.75)'; ctx.fill(); ctx.strokeStyle = '#BAE6FD'; ctx.lineWidth = 1.2; ctx.stroke();
+        drawVec([tx+hCh*0.8, 0, 20], [tx+hCh*0.8, 0, 20 + testBench.elevator * 4.8], '#38BDF8', testBench.elevator > 0 ? '-My (Nose Down)' : '+My (Nose Up)');
+      }
+      // Rudder (+deg => TE left (-Y) => +Y sideforce at tail => yaw left (-Mz))
+      if (testBench.rudder !== 0) {
+        const dyRud = -Math.sin((testBench.rudder * Math.PI) / 180) * 44;
+        const rPts = [[tx+vCh*0.6, 0, 14], [tx+vCh, dyRud, 14], [tx+vCh, dyRud, 12+vH], [tx+vCh*0.6, 0, 12+vH]].map(p => project3D(p, w, h));
+        ctx.beginPath(); ctx.moveTo(rPts[0].x, rPts[0].y); rPts.slice(1).forEach(p => ctx.lineTo(p.x, p.y)); ctx.closePath();
+        ctx.fillStyle = 'rgba(167,139,250,0.75)'; ctx.fill(); ctx.strokeStyle = '#DDD6FE'; ctx.lineWidth = 1.2; ctx.stroke();
+        drawVec([tx+vCh*0.8, 0, 12+vH*0.5], [tx+vCh*0.8, testBench.rudder * 4.5, 12+vH*0.5], '#A78BFA', testBench.rudder > 0 ? '-Mz (Yaw L)' : '+Mz (Yaw R)');
+      }
+      // Throttle thrust vector (+X forward = -X in nose-datum viewport)
+      if (testBench.throttle > 0) {
+        drawVec([0, 0, 4], [-testBench.throttle * 2.4, 0, 4], '#22C55E', `T ${testBench.throttle}%`);
+      }
+    }
+
+    // Direct-Pull Handles (Zero Silent Clamp: Wing Span, Dihedral, Winglet Cant + WingX/TailArm + 3D Axis Guides)
+    handleScreenPts = [];
+    if (toolMode === 'pull' && ex === 0) {
+      const cantRadH = ((state.wingletCant || 15) * Math.PI) / 180;
+      const zTipH = 26 + Math.tan(dihRad) * halfSpan + wingBendZ(1);
+      const handles = [
+        { id: 'wingSpan', lbl: '翼展 b', unit: 'mm', stepFine: 10, pt: [wx + 0.35*ct, halfSpan, zTipH + 14], c: '#3B82F6' },
+        { id: 'dihedral', lbl: '上反角', unit: 'deg', stepFine: 0.5, pt: [wx + 0.35*(cr+ct)*0.5, halfSpan * 0.55, 26 + Math.tan(dihRad)*halfSpan*0.55 + 34], c: '#38BDF8' },
+        { id: 'wingletCant', lbl: '小翼傾角', unit: 'deg', stepFine: 0.5, pt: [wx + 0.15*(cr-ct) + ct*0.75, halfSpan + Math.sin(cantRadH)*Math.max(40, state.wingletH), zTipH + Math.cos(cantRadH)*Math.max(40, state.wingletH)], c: '#A78BFA' },
+        { id: 'wingX', lbl: '翼位 X', unit: 'mm', stepFine: 5, pt: [wx, 0, 52], c: '#F59E0B' },
+        { id: 'tailArm', lbl: '尾臂 l_t', unit: 'mm', stepFine: 10, pt: [tx + hCh*0.5, 0, 26], c: '#22C55E' }
+      ];
+      for (const hd of handles) {
+        const sp = project3D(hd.pt, w, h);
+        const hot = pullState.hovered === hd.id || pullState.active === hd.id;
+        const isWarn = Boolean(envelopeWarnings[hd.id]);
+        handleScreenPts.push({ ...hd, x: sp.x, y: sp.y });
+        // 3D Dashed Axis Guide Line on Hover or Drag
+        if (hot) {
+          ctx.save();
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = isWarn ? 'rgba(245, 158, 11, 0.85)' : 'rgba(96, 165, 250, 0.85)';
+          ctx.lineWidth = 1.4;
+          if (hd.id === 'wingSpan') {
+            const g0 = project3D([hd.pt[0], halfSpan - 180, hd.pt[2]], w, h);
+            const g1 = project3D([hd.pt[0], halfSpan + 180, hd.pt[2]], w, h);
+            ctx.beginPath(); ctx.moveTo(g0.x, g0.y); ctx.lineTo(g1.x, g1.y); ctx.stroke();
+          } else if (hd.id === 'dihedral') {
+            const g0 = project3D([hd.pt[0], halfSpan * 0.55, 26], w, h);
+            const g1 = project3D([hd.pt[0], halfSpan * 0.55, hd.pt[2] + 90], w, h);
+            ctx.beginPath(); ctx.moveTo(g0.x, g0.y); ctx.lineTo(g1.x, g1.y); ctx.stroke();
+          } else if (hd.id === 'wingletCant') {
+            const g0 = project3D([hd.pt[0], halfSpan, zTipH], w, h);
+            const g1 = project3D([hd.pt[0], hd.pt[1] + Math.sin(cantRadH)*80, hd.pt[2] + Math.cos(cantRadH)*80], w, h);
+            ctx.beginPath(); ctx.moveTo(g0.x, g0.y); ctx.lineTo(g1.x, g1.y); ctx.stroke();
+          }
+          ctx.restore();
+        }
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, hot ? 7.5 : 5.5, 0, Math.PI*2);
+        ctx.fillStyle = isWarn ? '#F59E0B' : (hot ? '#FFFFFF' : hd.c); ctx.fill();
+        ctx.strokeStyle = isWarn ? '#EF4444' : hd.c; ctx.lineWidth = isWarn ? 2.5 : 2; ctx.stroke();
+        if (hot || isWarn) {
+          const txt = pullState.active === hd.id ? pullState.liveText : `${hd.lbl}: ${state[hd.id]}${hd.unit}${isWarn ? ' ⚠' : ''}`;
+          const bw = Math.max(106, txt.length * 6.8 + 14);
+          ctx.fillStyle = 'rgba(16, 19, 25, 0.92)'; ctx.fillRect(sp.x + 10, sp.y - 12, bw, 20);
+          ctx.strokeStyle = isWarn ? '#F59E0B' : hd.c; ctx.lineWidth = 1; ctx.strokeRect(sp.x + 10, sp.y - 12, bw, 20);
+          ctx.fillStyle = isWarn ? '#FCD34D' : '#E8ECF4'; ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.fillText(txt, sp.x + 14, sp.y + 1);
+        }
+      }
+    }
+    // Subtle hoveredBody cue on canvas when hovering bottom Body Pills
+    if (hoveredBody && !transparentBg) {
+      const box = partHitBoxes.find(b => b.part === hoveredBody);
+      if (box) {
+        ctx.save(); ctx.strokeStyle = 'rgba(59, 130, 246, 0.65)'; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.2;
+        ctx.strokeRect(box.minX - 4, box.minY - 4, (box.maxX - box.minX) + 8, (box.maxY - box.minY) + 8);
+        ctx.restore();
+      }
+    }
+
+    // Bottom-Left XYZ Triad
+    const ox = 34, oy = h - 72, al = 24;
+    const cosY = Math.cos(cam.yaw), sinY = Math.sin(cam.yaw), cosP = Math.cos(cam.pitch), sinP = Math.sin(cam.pitch);
+    [{v:[1,0,0],c:'#EF4444',l:'X'},{v:[0,1,0],c:'#22C55E',l:'Y'},{v:[0,0,1],c:'#3B82F6',l:'Z'}].forEach(ax => {
+      const x1 = ax.v[0]*cosY - ax.v[1]*sinY, y1 = ax.v[0]*sinY + ax.v[1]*cosY, z2 = y1*sinP + ax.v[2]*cosP;
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + x1*al, oy - z2*al); ctx.strokeStyle = ax.c; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.fillStyle = ax.c; ctx.font = '700 10px "JetBrains Mono", monospace'; ctx.fillText(ax.l, ox + x1*(al+8) - 3, oy - z2*(al+8) + 3);
+    });
+  }
+
+  /* ==========================================================================
+     7. White-Background Engineering 3-View Drawing (Top / Side / Front + mm)
+     ========================================================================== */
+  function drawThreeViewBlueprint(res) {
+    const c = document.getElementById('threeViewCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#111827'; ctx.lineWidth = 1.5; ctx.strokeRect(12, 12, W - 24, H - 24);
+    ctx.strokeStyle = '#D1D5DB'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(450, 12); ctx.lineTo(450, H - 12); ctx.moveTo(450, 230); ctx.lineTo(W - 12, 230); ctx.stroke();
+
+    const s = 0.19; // mm to px scale
+    // --- TOP VIEW (Left half) ---
+    const tx0 = 115, ty0 = 225;
+    ctx.fillStyle = '#111827'; ctx.font = '700 11px "JetBrains Mono", monospace';
+    ctx.fillText('TOP VIEW (ORTHOGRAPHIC · DATUM X=0 NOSE)', 26, 32);
+
+    const bPx = state.wingSpan * s, crPx = state.rootChord * s, ctPx = crPx * state.taperRatio;
+    const wxPx = state.wingX * s, lfPx = state.fuselageLen * s, fwPx = state.fuseWidth * s;
+    const tailX = (state.wingX + state.tailArm) * s;
+    const hSpanPx = Math.sqrt(state.hTailArea * 4.2) * 1000 * s, hChPx = ((state.hTailArea * 1e6) / (Math.sqrt(state.hTailArea * 4.2) * 1000)) * s;
+
+    ctx.strokeStyle = '#111827'; ctx.lineWidth = 1.4; ctx.fillStyle = '#F3F4F6';
+    // Wing planform (matches 3D LE sweep = 0.15 * (c_r - c_t))
+    const leTipOff = 0.15 * (crPx - ctPx);
+    ctx.beginPath();
+    ctx.moveTo(tx0 + wxPx + leTipOff, ty0 - bPx/2);
+    ctx.lineTo(tx0 + wxPx + leTipOff + ctPx, ty0 - bPx/2);
+    ctx.lineTo(tx0 + wxPx + crPx, ty0);
+    ctx.lineTo(tx0 + wxPx + leTipOff + ctPx, ty0 + bPx/2);
+    ctx.lineTo(tx0 + wxPx + leTipOff, ty0 + bPx/2);
+    ctx.lineTo(tx0 + wxPx, ty0);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // Fuselage top
+    ctx.beginPath();
+    ctx.moveTo(tx0, ty0); ctx.quadraticCurveTo(tx0 + lfPx*0.2, ty0 - fwPx*0.55, tx0 + lfPx*0.55, ty0 - fwPx*0.42);
+    ctx.lineTo(tx0 + lfPx, ty0 - 4); ctx.lineTo(tx0 + lfPx, ty0 + 4);
+    ctx.lineTo(tx0 + lfPx*0.55, ty0 + fwPx*0.42); ctx.quadraticCurveTo(tx0 + lfPx*0.2, ty0 + fwPx*0.55, tx0, ty0);
+    ctx.fillStyle = '#E5E7EB'; ctx.fill(); ctx.stroke();
+    // H-Tail
+    ctx.fillStyle = '#F3F4F6';
+    ctx.fillRect(tx0 + tailX, ty0 - hSpanPx/2, hChPx, hSpanPx); ctx.strokeRect(tx0 + tailX, ty0 - hSpanPx/2, hChPx, hSpanPx);
+    // CG & NP markers
+    ctx.fillStyle = '#15803D'; ctx.beginPath(); ctx.arc(tx0 + res.xCG * s, ty0, 3.5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#B45309'; ctx.beginPath(); ctx.arc(tx0 + res.xNP * s, ty0, 3.5, 0, Math.PI*2); ctx.fill();
+    // Dimension lines (Span b & Fuselage L_f)
+    ctx.strokeStyle = '#1D4ED8'; ctx.fillStyle = '#1D4ED8'; ctx.lineWidth = 1; ctx.font = '10.5px "JetBrains Mono", monospace';
+    ctx.beginPath(); ctx.moveTo(tx0 - 24, ty0 - bPx/2); ctx.lineTo(tx0 - 24, ty0 + bPx/2); ctx.stroke();
+    ctx.save(); ctx.translate(tx0 - 30, ty0); ctx.rotate(-Math.PI/2); ctx.textAlign = 'center'; ctx.fillText(`b = ${state.wingSpan} mm`, 0, 0); ctx.restore();
+    ctx.beginPath(); ctx.moveTo(tx0, H - 36); ctx.lineTo(tx0 + lfPx, H - 36); ctx.stroke();
+    ctx.textAlign = 'center'; ctx.fillText(`L_f = ${state.fuselageLen} mm · X_CG=${res.xCG.toFixed(0)} · X_NP=${res.xNP.toFixed(0)}`, tx0 + lfPx/2, H - 22);
+
+    // --- SIDE VIEW (Top-Right) ---
+    const sx0 = 490, sy0 = 148;
+    ctx.textAlign = 'left'; ctx.fillStyle = '#111827'; ctx.font = '700 11px "JetBrains Mono", monospace';
+    ctx.fillText('SIDE VIEW', 464, 32);
+    ctx.strokeStyle = '#111827'; ctx.lineWidth = 1.4; ctx.fillStyle = '#E5E7EB';
+    ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(sx0 + lfPx*0.2, sy0 - 16); ctx.lineTo(sx0 + lfPx*0.55, sy0 - 14); ctx.lineTo(sx0 + lfPx, sy0 - 4); ctx.lineTo(sx0 + lfPx, sy0 + 4); ctx.lineTo(sx0 + lfPx*0.55, sy0 + 13); ctx.lineTo(sx0 + lfPx*0.2, sy0 + 14); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // V-Tail
+    ctx.beginPath(); ctx.moveTo(sx0 + tailX, sy0 - 4); ctx.lineTo(sx0 + tailX + 26, sy0 - 4); ctx.lineTo(sx0 + tailX + 26, sy0 - 46); ctx.lineTo(sx0 + tailX + 10, sy0 - 46); ctx.closePath(); ctx.fillStyle = '#F3F4F6'; ctx.fill(); ctx.stroke();
+    // Airfoil root profile on side view
+    ctx.beginPath(); ctx.ellipse(sx0 + wxPx + crPx/2, sy0 - 12, crPx/2, crPx*0.09, 0, 0, Math.PI*2); ctx.fillStyle = '#DBEAFE'; ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#1D4ED8'; ctx.font = '10px "JetBrains Mono", monospace';
+    ctx.fillText(`X_wing=${state.wingX}mm · c_r=${state.rootChord}mm`, 490, 206);
+
+    // --- FRONT VIEW (Bottom-Right) ---
+    const fx0 = 625, fy0 = 335;
+    ctx.fillStyle = '#111827'; ctx.font = '700 11px "JetBrains Mono", monospace';
+    ctx.fillText('FRONT VIEW (DIHEDRAL & WINGLETS)', 464, 250);
+    const fs = 0.14, fb = state.wingSpan * fs, wlH = state.wingletH * fs;
+    const dihY = Math.tan((state.dihedral * Math.PI)/180) * (fb/2);
+    ctx.strokeStyle = '#111827'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(fx0 - fb/2 - wlH*0.25, fy0 - dihY - wlH);
+    ctx.lineTo(fx0 - fb/2, fy0 - dihY);
+    ctx.lineTo(fx0, fy0);
+    ctx.lineTo(fx0 + fb/2, fy0 - dihY);
+    ctx.lineTo(fx0 + fb/2 + wlH*0.25, fy0 - dihY - wlH);
+    ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(fx0, fy0 + 6, 12, 11, 0, 0, Math.PI*2); ctx.fillStyle = '#E5E7EB'; ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#1D4ED8'; ctx.font = '10px "JetBrains Mono", monospace';
+    ctx.fillText(`Dihedral ${state.dihedral}° · Winglet ${state.wingletH}mm`, 510, 412);
+
+    document.getElementById('threeViewCap').textContent = `Aero-200 Trainer Engineering 3-View Blueprint — ${state.airfoil}, b=${state.wingSpan}mm, MTOW=${res.mtow.toFixed(2)}kg, SM=${res.smPct.toFixed(1)}%`;
+  }
+
+  function buildThreeViewSvg(res) {
+    const W = 800, H = 440, s = 0.19, tx0 = 115, ty0 = 225;
+    const bPx = state.wingSpan * s, crPx = state.rootChord * s, ctPx = crPx * state.taperRatio;
+    const leTipOff = 0.15 * (crPx - ctPx), wxPx = state.wingX * s, lfPx = state.fuselageLen * s, fwPx = state.fuseWidth * s;
+    const tailX = (state.wingX + state.tailArm) * s;
+    const hSpanPx = Math.sqrt(state.hTailArea * 4.2) * 1000 * s, hChPx = ((state.hTailArea * 1e6) / (Math.sqrt(state.hTailArea * 4.2) * 1000)) * s;
+    const sx0 = 490, sy0 = 148, fx0 = 625, fy0 = 335, fs = 0.14, fb = state.wingSpan * fs, wlH = state.wingletH * fs;
+    const dihY = Math.tan((state.dihedral * Math.PI)/180) * (fb/2);
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+      <rect width="${W}" height="${H}" fill="#FFFFFF"/>
+      <rect x="12" y="12" width="${W-24}" height="${H-24}" fill="none" stroke="#111827" stroke-width="1.5"/>
+      <line x1="450" y1="12" x2="450" y2="${H-12}" stroke="#D1D5DB" stroke-width="1"/>
+      <line x1="450" y1="230" x2="${W-12}" y2="230" stroke="#D1D5DB" stroke-width="1"/>
+      <text x="26" y="32" fill="#111827" font-family="monospace" font-size="11" font-weight="700">TOP VIEW (ORTHOGRAPHIC · DATUM X=0 NOSE)</text>
+      <polygon points="${(tx0+wxPx+leTipOff).toFixed(1)},${(ty0-bPx/2).toFixed(1)} ${(tx0+wxPx+leTipOff+ctPx).toFixed(1)},${(ty0-bPx/2).toFixed(1)} ${(tx0+wxPx+crPx).toFixed(1)},${ty0} ${(tx0+wxPx+leTipOff+ctPx).toFixed(1)},${(ty0+bPx/2).toFixed(1)} ${(tx0+wxPx+leTipOff).toFixed(1)},${(ty0+bPx/2).toFixed(1)} ${(tx0+wxPx).toFixed(1)},${ty0}" fill="#F3F4F6" stroke="#111827" stroke-width="1.4"/>
+      <path d="M ${tx0} ${ty0} Q ${tx0+lfPx*0.2} ${ty0-fwPx*0.55} ${tx0+lfPx*0.55} ${ty0-fwPx*0.42} L ${tx0+lfPx} ${ty0-4} L ${tx0+lfPx} ${ty0+4} L ${tx0+lfPx*0.55} ${ty0+fwPx*0.42} Q ${tx0+lfPx*0.2} ${ty0+fwPx*0.55} ${tx0} ${ty0} Z" fill="#E5E7EB" stroke="#111827" stroke-width="1.4"/>
+      <rect x="${(tx0+tailX).toFixed(1)}" y="${(ty0-hSpanPx/2).toFixed(1)}" width="${hChPx.toFixed(1)}" height="${hSpanPx.toFixed(1)}" fill="#F3F4F6" stroke="#111827" stroke-width="1.4"/>
+      <circle cx="${(tx0+res.xCG*s).toFixed(1)}" cy="${ty0}" r="3.5" fill="#15803D"/>
+      <circle cx="${(tx0+res.xNP*s).toFixed(1)}" cy="${ty0}" r="3.5" fill="#B45309"/>
+      <line x1="${tx0-24}" y1="${(ty0-bPx/2).toFixed(1)}" x2="${tx0-24}" y2="${(ty0+bPx/2).toFixed(1)}" stroke="#1D4ED8" stroke-width="1"/>
+      <text x="${tx0-30}" y="${ty0}" fill="#1D4ED8" font-family="monospace" font-size="10.5" text-anchor="middle" transform="rotate(-90 ${tx0-30} ${ty0})">b = ${state.wingSpan} mm</text>
+      <line x1="${tx0}" y1="${H-36}" x2="${(tx0+lfPx).toFixed(1)}" y2="${H-36}" stroke="#1D4ED8" stroke-width="1"/>
+      <text x="${(tx0+lfPx/2).toFixed(1)}" y="${H-22}" fill="#1D4ED8" font-family="monospace" font-size="10.5" text-anchor="middle">L_f = ${state.fuselageLen} mm · X_CG=${res.xCG.toFixed(0)} · X_NP=${res.xNP.toFixed(0)}</text>
+      <text x="464" y="32" fill="#111827" font-family="monospace" font-size="11" font-weight="700">SIDE VIEW</text>
+      <polygon points="${sx0},${sy0} ${sx0+lfPx*0.2},${sy0-16} ${sx0+lfPx*0.55},${sy0-14} ${sx0+lfPx},${sy0-4} ${sx0+lfPx},${sy0+4} ${sx0+lfPx*0.55},${sy0+13} ${sx0+lfPx*0.2},${sy0+14}" fill="#E5E7EB" stroke="#111827" stroke-width="1.4"/>
+      <polygon points="${sx0+tailX},${sy0-4} ${sx0+tailX+26},${sy0-4} ${sx0+tailX+26},${sy0-46} ${sx0+tailX+10},${sy0-46}" fill="#F3F4F6" stroke="#111827" stroke-width="1.4"/>
+      <ellipse cx="${(sx0+wxPx+crPx/2).toFixed(1)}" cy="${sy0-12}" rx="${(crPx/2).toFixed(1)}" ry="${(crPx*0.09).toFixed(1)}" fill="#DBEAFE" stroke="#111827" stroke-width="1.4"/>
+      <text x="490" y="206" fill="#1D4ED8" font-family="monospace" font-size="10">X_wing=${state.wingX}mm · c_r=${state.rootChord}mm</text>
+      <text x="464" y="250" fill="#111827" font-family="monospace" font-size="11" font-weight="700">FRONT VIEW (DIHEDRAL &amp; WINGLETS)</text>
+      <polyline points="${(fx0-fb/2-wlH*0.25).toFixed(1)},${(fy0-dihY-wlH).toFixed(1)} ${(fx0-fb/2).toFixed(1)},${(fy0-dihY).toFixed(1)} ${fx0},${fy0} ${(fx0+fb/2).toFixed(1)},${(fy0-dihY).toFixed(1)} ${(fx0+fb/2+wlH*0.25).toFixed(1)},${(fy0-dihY-wlH).toFixed(1)}" fill="none" stroke="#111827" stroke-width="2"/>
+      <ellipse cx="${fx0}" cy="${fy0+6}" rx="12" ry="11" fill="#E5E7EB" stroke="#111827" stroke-width="1.4"/>
+      <text x="510" y="412" fill="#1D4ED8" font-family="monospace" font-size="10">Dihedral ${state.dihedral}° · Winglet ${state.wingletH}mm</text>
+    </svg>`;
+  }
+
+  function exportTransparent3DPng() {
+    const off = document.createElement('canvas');
+    off.width = 1400; off.height = 840;
+    render3DViewport(latestRes, true, off);
+    const a = document.createElement('a');
+    a.download = `aero200_${renderMode}_transparent_3d.png`;
+    a.href = off.toDataURL('image/png');
+    a.click();
+    addLog('ok', `Exported transparent 3D render PNG: ${a.download}`);
+  }
+
+  /* ==========================================================================
+     8. Analysis Drawer, Charts, fx Modal, Console & Solver
+     ========================================================================== */
+  function buildPareto() {
+    paretoPoints = [];
+    for (let i = 0; i < 18; i++) {
+      const span = 1520 + (i % 6) * 140, batt = 104 + Math.floor(i / 6) * 32;
+      const tmp = { ...PRESETS.main, wingSpan: span, batteryWh: batt, rootChord: Math.round(355 - (span - 1500) * 0.06) };
+      const r = computeDesign(tmp, false);
+      paretoPoints.push({ id: `MDO-${String(i+1).padStart(2,'0')}`, params: tmp, mtow: r.mtow, end: r.enduranceMin, ok: r.sparSF >= 1.5 && r.vStall <= 12.2 });
+    }
+  }
+
+  function drawChart(canvas, res, mode, printMode = false) {
+    const ctx = canvas.getContext('2d');
+    const w = printMode ? canvas.width : canvas.parentElement.clientWidth;
+    const h = printMode ? canvas.height : canvas.parentElement.clientHeight;
+    if (!printMode) { const dpr = window.devicePixelRatio || 1; canvas.width = Math.max(10, Math.floor(w * dpr)); canvas.height = Math.max(10, Math.floor(h * dpr)); ctx.scale(dpr, dpr); }
+    const bg = printMode ? '#FFFFFF' : '#101319', fg = printMode ? '#111827' : '#E8ECF4';
+    const muted = printMode ? '#4B5563' : '#8B95A5', grid = printMode ? '#E5E7EB' : '#1F2530';
+    const c1 = printMode ? '#1D4ED8' : '#3B82F6', c2 = printMode ? '#B45309' : '#F59E0B', cOk = printMode ? '#15803D' : '#22C55E', cErr = printMode ? '#B91C1C' : '#EF4444';
+    const fAxis = printMode ? '11px Georgia, serif' : '10px "JetBrains Mono", monospace';
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+    const pad = { l: 46, r: 16, t: 28, b: 34 }, pw = Math.max(40, w - pad.l - pad.r), ph = Math.max(40, h - pad.t - pad.b);
+
+    function axes(title, xl, yl, x0, x1, y0, y1) {
+      ctx.font = printMode ? '700 13px Georgia, serif' : '700 11.5px "Segoe UI", sans-serif'; ctx.fillStyle = fg; ctx.textAlign = 'left'; ctx.fillText(title, pad.l, 17);
+      ctx.strokeStyle = grid; ctx.lineWidth = 1; ctx.font = fAxis; ctx.fillStyle = muted;
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.t + ph - (i / 4) * ph; ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+        ctx.textAlign = 'right'; ctx.fillText((y0 + (i / 4) * (y1 - y0)).toFixed(y1 <= 2 ? 2 : 0), pad.l - 6, y + 3);
+        const x = pad.l + (i / 4) * pw; ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+        ctx.textAlign = 'center'; ctx.fillText((x0 + (i / 4) * (x1 - x0)).toFixed(x1 <= 0.3 ? 3 : 1), x, pad.t + ph + 14);
+      }
+      ctx.strokeStyle = printMode ? '#111827' : '#3D4657'; ctx.strokeRect(pad.l, pad.t, pw, ph);
+      ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.fillText(xl, pad.l + pw / 2, h - 6);
+      ctx.save(); ctx.translate(12, pad.t + ph / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(yl, 0, 0); ctx.restore();
+      return { sx: v => pad.l + ((v - x0) / (x1 - x0)) * pw, sy: v => pad.t + ph - ((v - y0) / (y1 - y0)) * ph };
+    }
+
+    if (mode === 'polars') {
+      const { sx, sy } = axes(`Drag Polar — ${state.airfoil} [${precisionMode==='verified'?'Panel':'Est.'}]`, 'CD', 'CL', 0, 0.16, 0, 1.6);
+      ctx.save(); ctx.beginPath();
+      for (let cl = 0.05; cl <= res.clMax3D; cl += 0.04) { const x = sx(res.cd0Total + res.kInduced * cl * cl), y = sy(cl); if (cl === 0.05) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      ctx.strokeStyle = c1; ctx.lineWidth = 2.2; if (precisionMode !== 'verified') ctx.setLineDash([6, 4]); ctx.stroke(); ctx.restore();
+      const cdB = res.cd0Total + res.kInduced * res.clBestLD * res.clBestLD;
+      ctx.beginPath(); ctx.arc(sx(cdB), sy(res.clBestLD), 4, 0, Math.PI*2); ctx.fillStyle = cOk; ctx.fill();
+      ctx.font = fAxis; ctx.fillStyle = cOk; ctx.textAlign = 'left'; ctx.fillText(`L/D ${res.ldMax.toFixed(1)}`, sx(cdB)+6, sy(res.clBestLD)+3);
+    } else if (mode === 'bending') {
+      const { sx, sy } = axes(`3.8G 翼展彎矩 (${res.mat.name}) · f₁=${res.modalFreqHz.toFixed(1)}Hz`, 'y/(b/2)', 'M [N·m]', 0, 1, 0, Math.ceil(res.rootMoment38*1.25));
+      ctx.beginPath(); for (let i = 0; i <= 30; i++) { const u = i/30, x = sx(u), y = sy(res.rootMoment38*Math.pow(1-u,2.15)); if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+      ctx.strokeStyle = c2; ctx.lineWidth = 2.2; ctx.stroke();
+    } else if (mode === 'pareto') {
+      const { sx, sy } = axes('MDO Pareto (點擊圓點載入設計)', 'MTOW [kg]', 'Endurance [min]', 3.6, 5.2, 24, 72);
+      canvas._hitPts = paretoPoints.map((pt, idx) => { const x = sx(pt.mtow), y = sy(pt.end); ctx.beginPath(); ctx.arc(x, y, idx===selectedParetoIdx?6:4, 0, Math.PI*2); ctx.fillStyle = pt.ok ? (idx===selectedParetoIdx?cOk:c1) : cErr; ctx.fill(); return { idx, x, y }; });
+    } else if (mode === 'cg') {
+      const { sx, sy } = axes('C1–C3 重心包線 (綠帶 = 8–18% SM)', 'CG X [mm]', 'Mass [kg]', 270, 470, 2.5, 5.2);
+      const x1 = sx(res.safeCGFwd), x2 = sx(res.safeCGAft);
+      ctx.fillStyle = 'rgba(34,197,94,0.15)'; ctx.fillRect(x1, pad.t, Math.max(2, x2-x1), ph); ctx.strokeStyle = cOk; ctx.strokeRect(x1, pad.t, Math.max(2, x2-x1), ph);
+      [{x:res.xCG_C1,m:res.oew,l:'C1 空載',c:'#38BDF8'},{x:res.xCG_C2,m:res.mtow,l:'C2 滿載',c:cOk},{x:res.xCG_C3_fwd,m:res.mtow,l:'C3 前限',c:c2},{x:res.xCG_C3_aft,m:res.mtow,l:'C3 後限',c:cErr}].forEach(p => {
+        const px = sx(p.x), py = sy(p.m); ctx.beginPath(); ctx.arc(px, py, 4.2, 0, Math.PI*2); ctx.fillStyle = p.c; ctx.fill();
+        ctx.font = fAxis; ctx.fillStyle = p.c; ctx.textAlign = 'left'; ctx.fillText(`${p.l} (${p.x.toFixed(0)})`, px+6, py-4);
+      });
+    }
+  }
+
+  function buildChartSvg(res, mode) {
+    const w = 760, h = 380, pad = { l: 54, r: 20, t: 32, b: 38 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    let title = '', xl = '', yl = '', x0 = 0, x1 = 1, y0 = 0, y1 = 1, body = '';
+    const sx = v => pad.l + ((v - x0) / (x1 - x0)) * pw, sy = v => pad.t + ph - ((v - y0) / (y1 - y0)) * ph;
+    if (mode === 'polars') {
+      title = `Drag Polar — ${escapeHtml(state.airfoil)} [${precisionMode==='verified'?'Panel':'Est.'}]`; xl = 'CD'; yl = 'CL'; x0 = 0; x1 = 0.16; y0 = 0; y1 = 1.6;
+      const pts = []; for (let cl = 0.05; cl <= res.clMax3D; cl += 0.04) pts.push(`${sx(res.cd0Total + res.kInduced * cl * cl).toFixed(1)},${sy(cl).toFixed(1)}`);
+      const cdB = res.cd0Total + res.kInduced * res.clBestLD * res.clBestLD;
+      body = `<polyline points="${pts.join(' ')}" fill="none" stroke="#1D4ED8" stroke-width="2.2" ${precisionMode!=='verified'?'stroke-dasharray="6,4"':''}/>` +
+             `<circle cx="${sx(cdB).toFixed(1)}" cy="${sy(res.clBestLD).toFixed(1)}" r="4.5" fill="#15803D"/>` +
+             `<text x="${(sx(cdB)+7).toFixed(1)}" y="${(sy(res.clBestLD)+4).toFixed(1)}" fill="#15803D" font-family="Georgia,serif" font-size="11">L/D ${res.ldMax.toFixed(1)}</text>`;
+    } else if (mode === 'bending') {
+      title = `Spanwise Bending Moment (${escapeHtml(res.mat.name)}) · f1=${res.modalFreqHz.toFixed(1)}Hz`; xl = 'y/(b/2)'; yl = 'M [N·m]'; x0 = 0; x1 = 1; y0 = 0; y1 = Math.ceil(res.rootMoment38*1.25);
+      const pts = []; for (let i = 0; i <= 30; i++) { const u = i/30; pts.push(`${sx(u).toFixed(1)},${sy(res.rootMoment38*Math.pow(1-u,2.15)).toFixed(1)}`); }
+      body = `<polyline points="${pts.join(' ')}" fill="none" stroke="#B45309" stroke-width="2.2"/>`;
+    } else if (mode === 'pareto') {
+      title = 'MDO Pareto Frontier (Phase 2 Preview)'; xl = 'MTOW [kg]'; yl = 'Endurance [min]'; x0 = 3.6; x1 = 5.2; y0 = 24; y1 = 72;
+      body = paretoPoints.map((pt, idx) => `<circle cx="${sx(pt.mtow).toFixed(1)}" cy="${sy(pt.end).toFixed(1)}" r="${idx===selectedParetoIdx?6:4}" fill="${pt.ok?(idx===selectedParetoIdx?'#15803D':'#1D4ED8'):'#B91C1C'}"/>`).join('');
+    } else {
+      title = 'C1–C3 CG Envelope (Green Band = 8–18% SM)'; xl = 'CG X [mm]'; yl = 'Mass [kg]'; x0 = 270; x1 = 470; y0 = 2.5; y1 = 5.2;
+      const gx1 = sx(res.safeCGFwd), gx2 = sx(res.safeCGAft);
+      body = `<rect x="${gx1.toFixed(1)}" y="${pad.t}" width="${Math.max(2,gx2-gx1).toFixed(1)}" height="${ph}" fill="rgba(21,128,61,0.14)" stroke="#15803D"/>` +
+        [{x:res.xCG_C1,m:res.oew,l:'C1',c:'#0284C7'},{x:res.xCG_C2,m:res.mtow,l:'C2',c:'#15803D'},{x:res.xCG_C3_fwd,m:res.mtow,l:'C3-Fwd',c:'#B45309'},{x:res.xCG_C3_aft,m:res.mtow,l:'C3-Aft',c:'#B91C1C'}]
+        .map(p => `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.m).toFixed(1)}" r="4.2" fill="${p.c}"/><text x="${(sx(p.x)+6).toFixed(1)}" y="${(sy(p.m)-4).toFixed(1)}" fill="${p.c}" font-family="Georgia,serif" font-size="11">${p.l} (${p.x.toFixed(0)})</text>`).join('');
+    }
+    let grid = '';
+    for (let i = 0; i <= 4; i++) {
+      const y = pad.t + ph - (i/4)*ph, x = pad.l + (i/4)*pw;
+      grid += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${pad.l+pw}" y2="${y.toFixed(1)}" stroke="#E5E7EB"/><text x="${pad.l-6}" y="${(y+4).toFixed(1)}" fill="#4B5563" font-family="Georgia,serif" font-size="11" text-anchor="end">${(y0+(i/4)*(y1-y0)).toFixed(y1<=2?2:0)}</text>`;
+      grid += `<line x1="${x.toFixed(1)}" y1="${pad.t}" x2="${x.toFixed(1)}" y2="${pad.t+ph}" stroke="#E5E7EB"/><text x="${x.toFixed(1)}" y="${pad.t+ph+15}" fill="#4B5563" font-family="Georgia,serif" font-size="11" text-anchor="middle">${(x0+(i/4)*(x1-x0)).toFixed(x1<=0.3?3:1)}</text>`;
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#FFFFFF"/><text x="${pad.l}" y="20" fill="#111827" font-family="Georgia,serif" font-size="13" font-weight="700">${title}</text>${grid}<rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}" fill="none" stroke="#111827"/>${body}<text x="${pad.l+pw/2}" y="${h-8}" fill="#111827" font-family="Georgia,serif" font-size="11" text-anchor="middle">${xl}</text><text x="15" y="${pad.t+ph/2}" fill="#111827" font-family="Georgia,serif" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${pad.t+ph/2})">${yl}</text></svg>`;
+  }
+
+  function renderDockContainer(container, res) {
+    if (activeDockTab === 'polars') {
+      container.innerHTML = `<div class="canvas-box"><canvas data-role="dockCanvas"></canvas></div>`;
+      drawChart(container.querySelector('[data-role="dockCanvas"]'), res, 'polars', false);
+    } else if (activeDockTab === 'mdo') {
+      container.innerHTML = `<div style="display:flex; gap:4px;"><button class="mini-btn ${mdoSubMode==='pareto'?'active':''}" data-role="subP">MDO Pareto [P2]</button><button class="mini-btn ${mdoSubMode==='bending'?'active':''}" data-role="subB">3.8G 彎矩</button></div><div class="canvas-box"><canvas data-role="dockCanvas"></canvas></div>`;
+      const cvs = container.querySelector('[data-role="dockCanvas"]'); drawChart(cvs, res, mdoSubMode, false);
+      container.querySelector('[data-role="subP"]').addEventListener('click', () => { mdoSubMode = 'pareto'; renderDockPane(res); });
+      container.querySelector('[data-role="subB"]').addEventListener('click', () => { mdoSubMode = 'bending'; renderDockPane(res); });
+      if (mdoSubMode === 'pareto') cvs.addEventListener('click', e => {
+        const r = cvs.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+        let best = -1, bd = 16; (cvs._hitPts || []).forEach(p => { const d = Math.hypot(mx - p.x, my - p.y); if (d < bd) { bd = d; best = p.idx; } });
+        if (best >= 0) { selectedParetoIdx = best; state = { ...paretoPoints[best].params }; document.getElementById('materialSelect').value = state.material; markFastEst(); commitHistory(`載入 Pareto ${paretoPoints[best].id}`); updateAll(); }
+      });
+    } else if (activeDockTab === 'cg') {
+      container.innerHTML = `<div class="canvas-box"><canvas data-role="dockCanvas"></canvas></div><div class="param-row"><div class="param-lbl"><span>即時拖曳電池滑軌 X_batt</span><span class="mono" data-role="cgReadout">${state.batteryX} mm (SM ${res.smPct.toFixed(1)}%)</span></div><input type="range" data-role="cgRail" min="180" max="340" step="5" value="${state.batteryX}"/></div>`;
+      const cvs = container.querySelector('[data-role="dockCanvas"]');
+      const readout = container.querySelector('[data-role="cgReadout"]');
+      drawChart(cvs, res, 'cg', false);
+      const rail = container.querySelector('[data-role="cgRail"]');
+      rail.addEventListener('input', e => {
+        const resV = applyParamValue('batteryX', parseFloat(e.target.value));
+        if (!resV.ok) return;
+        markFastEst(); updateAll({ skipDockRebuild: true });
+        readout.textContent = `${state.batteryX} mm (SM ${latestRes.smPct.toFixed(1)}%)`;
+        drawChart(cvs, latestRes, 'cg', false);
+      });
+      rail.addEventListener('change', () => { commitHistory(`調整電池滑軌 X_batt → ${state.batteryX} mm`); renderDockPane(latestRes); });
+    } else if (activeDockTab === 'gates') {
+      const list = gateFilterBlocked ? res.gates.filter(g => !g.ok) : res.gates;
+      const rows = list.length
+        ? list.map(g => `<tr><td>${g.g}</td><td>${escapeHtml(g.name)}</td><td>${escapeHtml(g.val)}</td><td>${escapeHtml(g.lim)}</td><td><span class="pill ${g.ok?'ok':'warn'}">${g.ok?'PASS':'HOLD'}</span></td></tr>`).join('')
+        : `<tr><td colspan="5" style="text-align:center; color:var(--status-ok); padding:14px;">✓ 目前無阻斷項，所有門檻均已通過</td></tr>`;
+      container.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--text-secondary);"><span>共 ${res.gates.length} 項門檻</span><button class="mini-btn ${gateFilterBlocked?'active':''}" data-role="btnGF">${gateFilterBlocked?'顯示全部':'僅看阻斷項'}</button></div>
+        <div class="scroll-box"><table class="data-table"><thead><tr><th>階段</th><th>項目</th><th>實算</th><th>門檻</th><th>狀態</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      container.querySelector('[data-role="btnGF"]').addEventListener('click', () => { gateFilterBlocked = !gateFilterBlocked; renderDockPane(res); });
+    } else if (activeDockTab === 'dag') {
+      const baseR = computeDesign(PRESETS.main, false);
+      container.innerHTML = `<div style="background:#101319; border:1px solid var(--border-subtle); border-radius:4px; padding:6px;"><svg viewBox="0 0 380 82" style="width:100%; height:78px; display:block;">
+        <line x1="34" y1="40" x2="145" y2="40" stroke="#3D4657" stroke-width="2"/><path d="M145 40 C175 40, 175 18, 215 18 L295 18" fill="none" stroke="#3B82F6" stroke-width="2"/><path d="M145 40 C175 40, 175 62, 215 62 L295 62" fill="none" stroke="#F59E0B" stroke-width="2"/>
+        <g class="dag-n" data-br="main" style="cursor:pointer;"><circle cx="145" cy="40" r="7" fill="${activeBranch==='main'?'#22C55E':'#3B82F6'}" stroke="#E8ECF4" stroke-width="1.5"/><text x="112" y="26" fill="#E8ECF4" font-size="9.5" font-family="monospace">main (v2.4)</text></g>
+        <g class="dag-n" data-br="high-ar" style="cursor:pointer;"><circle cx="290" cy="18" r="7" fill="${activeBranch==='high-ar'?'#22C55E':'#3B82F6'}" stroke="#E8ECF4" stroke-width="1.5"/><text x="220" y="13" fill="#93C5FD" font-size="9.5" font-family="monospace">exp/high-ar</text></g>
+        <g class="dag-n" data-br="fwd-cg" style="cursor:pointer;"><circle cx="290" cy="62" r="7" fill="${activeBranch==='fwd-cg'?'#22C55E':'#F59E0B'}" stroke="#E8ECF4" stroke-width="1.5"/><text x="220" y="77" fill="#FCD34D" font-size="9.5" font-family="monospace">exp/fwd-cg</text></g></svg></div>
+        <div class="scroll-box"><table class="data-table"><thead><tr><th>指標</th><th>目前</th><th>v2.4</th><th>Δ</th></tr></thead><tbody>
+        ${[['翼展 mm',state.wingSpan,1800,0,true],['MTOW kg',res.mtow,baseR.mtow,2,false],['SM %',res.smPct,baseR.smPct,1,true],['L/D',res.ldMax,baseR.ldMax,2,true],['f₁ Hz',res.modalFreqHz,baseR.modalFreqHz,1,true]].map(([n,c,b,d,hb])=>{const dl=c-b;return `<tr><td>${n}</td><td>${c.toFixed(d)}</td><td>${b.toFixed(d)}</td><td class="${Math.abs(dl)<1e-4?'d-neu':((dl>0)===hb?'d-pos':'d-neg')}">${dl>0?'+':''}${dl.toFixed(d)}</td></tr>`;}).join('')}
+        </tbody></table></div>`;
+      container.querySelectorAll('.dag-n').forEach(g => g.addEventListener('click', () => checkoutBranch(g.dataset.br)));
+    } else if (activeDockTab === 'fc') {
+      container.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--text-secondary);"><span>ArduPlane / TECS + 製造清單</span><button class="mini-btn active" data-role="btnExpP">匯出 .param</button></div>
+        <div class="scroll-box"><table class="data-table"><thead><tr><th>參數</th><th>建議值</th><th>依據</th></tr></thead><tbody>
+        <tr><td>ARSPD_FBW_MIN</td><td>${Math.ceil(res.vStall*1.18)} m/s</td><td>1.18 × Vs</td></tr>
+        <tr><td>TRIM_ARSPD_CM</td><td>1650 cm/s</td><td>巡航空速</td></tr>
+        <tr><td>INS_HNTCH_FREQ</td><td>115 Hz</td><td>馬達/槳葉估算 (須飛測FFT校準)</td></tr>
+        <tr><td>Wing 1st Mode f₁</td><td>${res.modalFreqHz.toFixed(1)} Hz</td><td>結構避讓裕度 (不進陷波)</td></tr>
+        <tr><td>X_wing (Datum 0)</td><td>${state.wingX} mm</td><td>公差 ±1.0mm</td></tr></tbody></table></div>`;
+      container.querySelector('[data-role="btnExpP"]').addEventListener('click', exportParamFile);
+    }
+  }
+
+  function renderDockPane(res) {
+    if (document.getElementById('analysisDrawer').classList.contains('open')) renderDockContainer(document.getElementById('dockBody'), res);
+    if (document.getElementById('popoutWin').classList.contains('open')) renderDockContainer(document.getElementById('popoutBody'), res);
+  }
+  function openDrawerTab(tab) {
+    activeDockTab = tab; document.getElementById('analysisDrawer').classList.add('open');
+    document.querySelectorAll('#dockTabs .dtab').forEach(b => b.classList.toggle('active', b.dataset.dtab === tab));
+    document.querySelectorAll('#rightRail .rail-btn').forEach(b => b.classList.toggle('active', b.dataset.rtab === tab));
+    const actTab = document.querySelector('#dockTabs .dtab.active');
+    if (actTab && document.getElementById('popoutWin').classList.contains('open')) {
+      document.getElementById('popoutTitle').textContent = `副螢幕獨立視窗 — ${actTab.textContent}`;
+    }
+    renderDockPane(latestRes);
+  }
+
+  function openFxModal() {
+    const body = document.getElementById('fxBody');
+    body.innerHTML = `<div style="font-size:11.5px; color:var(--text-secondary);">支援輸入 <code class="mono">1.95m</code>、<code class="mono">650g</code> 自動換算並記錄至 History Stack。</div>
+      <table class="data-table"><thead><tr><th>變數</th><th>意義</th><th>直覺輸入框</th></tr></thead><tbody>
+      <tr><td>b</td><td>主翼展長</td><td><input class="smart-input" data-fx="wingSpan" data-u="mm" value="${state.wingSpan} mm"/></td></tr>
+      <tr><td>c_r</td><td>翼根弦長</td><td><input class="smart-input" data-fx="rootChord" data-u="mm" value="${state.rootChord} mm"/></td></tr>
+      <tr><td>h_wl</td><td>翼端帆高度</td><td><input class="smart-input" data-fx="wingletH" data-u="mm" value="${state.wingletH} mm"/></td></tr>
+      <tr><td>m_pay</td><td>酬載質量</td><td><input class="smart-input" data-fx="payloadMass" data-u="kg" value="${(state.payloadMass*1000).toFixed(0)} g"/></td></tr></tbody></table>
+      <div style="display:flex; justify-content:space-between; align-items:center; padding-top:6px; border-top:1px solid var(--border-subtle);">
+        <span>目前翼型：<strong class="mono">${escapeHtml(state.airfoil)}</strong></span>
+        <div style="display:flex; gap:6px;"><button class="mini-btn" id="btnLoadSampleDat">載入範例 MH32.dat</button><button class="hbtn primary" id="btnPickDat" style="height:24px; font-size:11px;">匯入本機 .dat</button></div>
+      </div>`;
+    body.querySelectorAll('input[data-fx]').forEach(inp => inp.addEventListener('change', e => {
+      const k = e.target.dataset.fx, u = e.target.dataset.u, resV = applyParamValue(k, parseSmartValue(e.target.value, u));
+      if (resV.ok) { markFastEst(); commitHistory(`fx 變數 ${k} → ${resV.value}${u} [${resV.status}]`); triggerBRepRebuild(`fx ${k}`); updateAll(); }
+      else { e.target.classList.add('redline'); e.target.value = `${state[k]} ${u}`; }
+    }));
+    body.querySelector('#btnPickDat').addEventListener('click', () => document.getElementById('datFileInput').click());
+    body.querySelector('#btnLoadSampleDat').addEventListener('click', () => {
+      AIRFOIL_DB['MH32 (.dat)'] = { clMax: 1.44, cd0: 0.0094, t: 0.087, m: 0.023, p: 0.36 };
+      state.airfoil = 'MH32 (.dat)'; markFastEst(); commitHistory('匯入翼型 MH32 (.dat)');
+      addLog('ok', 'Parsed Selig .dat airfoil MH32 (t/c=8.7%, camber=2.3%).');
+      document.getElementById('fxModal').classList.remove('open'); updateAll();
+    });
+    document.getElementById('fxModal').classList.add('open');
+  }
+
+  document.getElementById('datFileInput').addEventListener('change', e => {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || '');
+      const pts = [];
+      for (const raw of text.split(/\r?\n/)) {
+        const m = raw.trim().match(/^(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)$/);
+        if (m) {
+          const x = parseFloat(m[1]), y = parseFloat(m[2]);
+          if (x >= -0.05 && x <= 1.05 && Math.abs(y) <= 0.5) pts.push([x, y]);
+        }
+      }
+      if (pts.length < 10) {
+        addLog('err', `Invalid Selig .dat file (${file.name}): found ${pts.length} valid (x,y) points (min 10 required).`);
+        document.getElementById('consolePop').classList.add('open');
+        e.target.value = '';
+        return;
+      }
+      const ys = pts.map(p => p[1]);
+      const tEst = Math.max(0.04, Math.min(0.24, Math.max(...ys) - Math.min(...ys)));
+      let maxCamber = 0, pPos = 0.4;
+      for (let b = 1; b <= 9; b++) {
+        const xb = b / 10, near = pts.filter(p => Math.abs(p[0] - xb) < 0.08);
+        if (near.length >= 2) {
+          const mid = (Math.max(...near.map(p => p[1])) + Math.min(...near.map(p => p[1]))) * 0.5;
+          if (mid > maxCamber) { maxCamber = mid; pPos = xb; }
+        }
+      }
+      const mEst = Math.max(0.0, Math.min(0.08, maxCamber));
+      const cleanBase = file.name.replace(/\.(dat|txt)$/i, '').replace(/[^\w\s.\-()]/g, '_').slice(0, 32);
+      const name = `${cleanBase} (.dat)`;
+      AIRFOIL_DB[name] = {
+        clMax: +(1.22 + mEst * 8.5 + tEst * 0.45).toFixed(2),
+        cd0: +(0.0078 + tEst * 0.022 + mEst * 0.03).toFixed(4),
+        t: +tEst.toFixed(3), m: +mEst.toFixed(3), p: +pPos.toFixed(2)
+      };
+      state.airfoil = name; markFastEst(); commitHistory(`匯入 .dat 翼型 ${name}`);
+      addLog('ok', `Parsed ${cleanBase} (${pts.length} pts, t/c=${(tEst*100).toFixed(1)}%, camber=${(mEst*100).toFixed(1)}%).`);
+      document.getElementById('fxModal').classList.remove('open');
+      e.target.value = '';
+      updateAll();
+    };
+    reader.readAsText(file);
+  });
+
+  function renderConsole() {
+    const b = document.getElementById('consoleBody');
+    if (activeConsoleTab === 'logs') {
+      b.innerHTML = logs.map(l => `<div class="log-line"><span class="log-ts">${l.ts}</span><span class="log-${l.lvl}">[${l.lvl.toUpperCase()}]</span><span>${escapeHtml(l.msg)}</span></div>`).join('') || `<div style="color:var(--text-muted);">[Empty] 尚無日誌</div>`;
+      b.scrollTop = b.scrollHeight;
+    } else if (activeConsoleTab === 'provenance') {
+      b.innerHTML = `<table class="data-table"><thead><tr><th>Plugin Worker</th><th>隔離</th><th>SHA-256</th></tr></thead><tbody>
+        <tr><td>aero-panel-v2.1</td><td>Process-per-Job</td><td>9f4a81c ✓</td></tr>
+        <tr><td>fea-modal-v1.6</td><td>Process-per-Job</td><td>7e21b04 ✓</td></tr>
+        <tr><td>occ-brep-v7.8</td><td>Read-Only FS</td><td>4b11d72 ✓</td></tr></tbody></table>`;
+    } else {
+      b.innerHTML = `<pre style="white-space:pre-wrap;"># Aero-200 Design Evolution Log\n${evoLog.map(e => `- \`${e.ts}\` ${escapeHtml(e.msg)}`).join('\n')}</pre>`;
+    }
+  }
+
+  function startSolver() {
+    if (solverTimer) return;
+    document.getElementById('failFastBanner').classList.remove('visible');
+    precisionMode = 'solving'; updatePrecisionBadge();
+    document.getElementById('btnRunSolver').disabled = true;
+    document.getElementById('solverProgWrap').style.display = 'flex';
+    document.getElementById('workerDot').className = 'sdot solving';
+    document.getElementById('workerText').textContent = 'Solving · 68% CPU · 2.4GB';
+    const steps = [[28,'info','Spawning aero-panel-v2.1 & fea-modal-v1.6 isolated workers...'],[68,'info',`Lofting thick ${state.airfoil} wing + ${state.wingletH}mm winglet (1,248 panels)...`],[100,'ok','Converged in 1.62s. Promoted to [Panel Verified].']];
+    let i = 0;
+    function tick() {
+      const [pct, lvl, msg] = steps[i]; document.getElementById('solverProgFill').style.width = `${pct}%`; addLog(lvl, msg); i++;
+      if (i < steps.length) solverTimer = setTimeout(tick, 380);
+      else {
+        solverTimer = null; precisionMode = 'verified'; updatePrecisionBadge();
+        document.getElementById('btnRunSolver').disabled = false; document.getElementById('solverProgWrap').style.display = 'none';
+        document.getElementById('workerDot').className = 'sdot'; document.getElementById('workerText').textContent = 'Idle · 11% CPU · 1.2GB';
+        commitHistory('Thick-Panel 求解完成 [Panel Verified]'); updateAll();
+      }
+    }
+    tick();
+  }
+
+  function cancelSolver() { if (!solverTimer) return; clearTimeout(solverTimer); solverTimer = null; precisionMode = 'est'; updatePrecisionBadge(); document.getElementById('btnRunSolver').disabled = false; document.getElementById('solverProgWrap').style.display = 'none'; document.getElementById('workerDot').className = 'sdot'; document.getElementById('workerText').textContent = 'Idle · 11% CPU · 1.2GB'; addLog('warn', 'Solver cancelled by user.'); }
+  function simulateFailFast() { cancelSolver(); document.getElementById('failFastBanner').classList.add('visible'); document.getElementById('workerDot').className = 'sdot error'; document.getElementById('workerText').textContent = 'Fail-Fast Halt (Exit 134)'; document.getElementById('consolePop').classList.add('open'); addLog('err', 'FAIL-FAST [Exit 134] Degenerate TE panel at y=0.000m.'); }
+  function checkoutBranch(br) { activeBranch = br; state = { ...PRESETS[br] }; document.getElementById('materialSelect').value = state.material; markFastEst(); commitHistory(`切換分支 ${state.name}`); updateAll(); }
+  function exportParamFile() { const txt = `# Aero-200 ArduPlane Params (ADVISORY ONLY — Verify via ground & FFT flight logs)\n# Wing 1st bending f1=${latestRes.modalFreqHz.toFixed(1)}Hz (structural margin only; do NOT set IMU notch from wing bending)\nARSPD_FBW_MIN,${Math.ceil(latestRes.vStall*1.18)}\nTRIM_ARSPD_CM,1650\nINS_HNTCH_FREQ,115\n`; const url = URL.createObjectURL(new Blob([txt], { type: 'text/plain' })); const a = document.createElement('a'); a.download = `aero200_${activeBranch}.param`; a.href = url; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+
+  function openThreeViewModal() {
+    drawThreeViewBlueprint(latestRes);
+    document.getElementById('threeViewModal').classList.add('open');
+  }
+
+  function updateAll(opts = {}) {
+    latestRes = computeDesign(state, precisionMode === 'verified');
+    renderKPIStrip(latestRes);
+    renderTelemetryHUD(latestRes);
+    renderBodyPills();
+    if (activeBodyPop && !opts.skipPopoverRebuild) renderBodyPopover(latestRes);
+    render3DViewport(latestRes);
+    if (!opts.skipDockRebuild) renderDockPane(latestRes);
+  }
+
+  // Animation loop for smooth 60fps particle streamlines & modal oscillation (pauses when animEnabled=false)
+  let lastFrameTs = 0, rafId = null;
+  function animLoop(ts) {
+    if (!animEnabled) { rafId = null; return; }
+    if (latestRes && (simMode === 'modal' || (simMode === 'aero' && overlays.stream))) {
+      const rawDt = (ts - lastFrameTs) / 1000;
+      const dt = (Number.isFinite(rawDt) && rawDt > 0) ? Math.min(0.05, rawDt) : 0.016;
+      animPhase += dt;
+      render3DViewport(latestRes);
+    }
+    lastFrameTs = ts;
+    rafId = requestAnimationFrame(animLoop);
+  }
+  function ensureAnimLoop() { if (animEnabled && rafId === null) { lastFrameTs = performance.now(); rafId = requestAnimationFrame(animLoop); } }
+
+  /* ==========================================================================
+     9. Event Wiring
+     ========================================================================== */
+  document.querySelectorAll('[data-dd]').forEach(btn => btn.addEventListener('click', e => {
+    e.stopPropagation(); const dd = document.getElementById(btn.dataset.dd), was = dd.classList.contains('open');
+    document.querySelectorAll('.dropdown-menu').forEach(x => x.classList.remove('open'));
+    if (!was) dd.classList.add('open');
+  }));
+  window.addEventListener('click', () => document.querySelectorAll('.dropdown-menu').forEach(x => x.classList.remove('open')));
+
+  document.querySelectorAll('.dd-item[data-act]').forEach(it => it.addEventListener('click', () => {
+    const a = it.dataset.act;
+    if (a === 'arch-conventional') addLog('ok', 'Archetype active: conventional (Aero-200 Trainer, Phase 1A).');
+    else if (a === 'arch-glider' || a === 'arch-twin-boom' || a === 'arch-bwb') {
+      const nameMap = { 'arch-glider': 'glider', 'arch-twin-boom': 'twin_boom', 'arch-bwb': 'flying_wing_bwb' };
+      document.getElementById('consolePop').classList.add('open');
+      addLog('warn', `NotImplementedError [Phase 2+]: AirframeArchetype="${nameMap[a]}" is interface-reserved only; Phase 1A supports conventional fixed-wing without fabricated data.`);
+    }
+    else if (a === 'importDat') document.getElementById('datFileInput').click();
+    else if (a === 'threeView') openThreeViewModal();
+    else if (a === 'transparentPng') exportTransparent3DPng();
+    else if (a === 'print') openPrintPreview();
+    else if (a === 'exportParam') exportParamFile();
+    else if (a === 'reset') checkoutBranch('main');
+    else if (a === 'branch-main') checkoutBranch('main');
+    else if (a === 'branch-high') checkoutBranch('high-ar');
+    else if (a === 'branch-fwd') checkoutBranch('fwd-cg');
+    else if (a === 'unit') { unitSystem = unitSystem === 'field' ? 'si' : 'field'; updateAll(); }
+  }));
+
+  // Progressive Disclosure Workspace Mode (Design | Analyze | Bench)
+  function setWorkspaceMode(mode) {
+    workspaceMode = mode;
+    const st = document.getElementById('stage');
+    st.dataset.mode = mode;
+    if (mode !== 'design') st.classList.remove('kpi-expanded');
+    document.querySelectorAll('[data-wmode]').forEach(b => {
+      const act = b.dataset.wmode === mode;
+      b.classList.toggle('active', act);
+      b.setAttribute('aria-selected', String(act));
+    });
+    testBench.open = (mode === 'bench');
+    document.getElementById('btnTestBench').classList.toggle('active', testBench.open);
+    if (mode !== 'analyze') {
+      document.getElementById('analysisDrawer').classList.remove('open');
+      document.querySelectorAll('#rightRail .rail-btn').forEach(x => x.classList.remove('active'));
+    }
+    syncTbControls();
+    if (latestRes) render3DViewport(latestRes);
+  }
+  document.querySelectorAll('[data-wmode]').forEach(b => b.addEventListener('click', () => setWorkspaceMode(b.dataset.wmode)));
+  document.getElementById('gateSummaryPill').addEventListener('click', () => {
+    if (workspaceMode === 'design') document.getElementById('stage').classList.toggle('kpi-expanded');
+  });
+
+  // Test Bench Mode 2 Dual Virtual Stick Pads [Phase 2] — Pointer Capture, zero innerHTML rewrite, never mutates precisionMode
+  const syncTbControls = () => {
+    const armBtn = document.getElementById('btnTbArm');
+    armBtn.textContent = testBench.armed ? 'ARM: ON' : 'ARM: OFF';
+    armBtn.classList.toggle('active', testBench.armed);
+    document.getElementById('stickLeft').classList.toggle('disabled', !testBench.armed);
+    document.getElementById('stickRight').classList.toggle('disabled', !testBench.armed);
+    document.getElementById('knobLeft').style.left = `${50 + (testBench.rudder / 25) * 44}%`;
+    document.getElementById('knobLeft').style.top = `${100 - testBench.throttle * 0.92 - 4}%`;
+    document.getElementById('knobRight').style.left = `${50 + (testBench.aileron / 25) * 44}%`;
+    document.getElementById('knobRight').style.top = `${50 + (testBench.elevator / 25) * 44}%`;
+    document.getElementById('tbAilVal').textContent = `${testBench.aileron}°`;
+    document.getElementById('tbEleVal').textContent = `${testBench.elevator}°`;
+    document.getElementById('tbRudVal').textContent = `${testBench.rudder}°`;
+    document.getElementById('tbThrVal').textContent = `${testBench.throttle}%`;
+    if (latestRes) render3DViewport(latestRes);
+  };
+  function wireStickPad(padId, isLeft) {
+    const pad = document.getElementById(padId);
+    const updateFromEvt = e => {
+      if (!testBench.armed) return;
+      const r = pad.getBoundingClientRect();
+      const nx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+      const ny = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+      if (isLeft) {
+        testBench.rudder = Math.round(nx * 25);
+        testBench.throttle = Math.round(((1 - ny) / 2) * 100);
+      } else {
+        testBench.aileron = Math.round(nx * 25);
+        testBench.elevator = Math.round(ny * 25);
+      }
+      syncTbControls();
+    };
+    pad.addEventListener('pointerdown', e => {
+      if (!testBench.armed) return;
+      pad.setPointerCapture(e.pointerId);
+      updateFromEvt(e);
+    });
+    pad.addEventListener('pointermove', e => { if (pad.hasPointerCapture(e.pointerId)) updateFromEvt(e); });
+    const release = e => {
+      if (pad.hasPointerCapture(e.pointerId)) pad.releasePointerCapture(e.pointerId);
+      if (isLeft) { testBench.rudder = 0; } else { testBench.aileron = 0; testBench.elevator = 0; }
+      syncTbControls();
+    };
+    pad.addEventListener('pointerup', release);
+    pad.addEventListener('pointercancel', release);
+  }
+  wireStickPad('stickLeft', true);
+  wireStickPad('stickRight', false);
+
+  document.getElementById('btnTestBench').addEventListener('click', () => setWorkspaceMode(workspaceMode === 'bench' ? 'design' : 'bench'));
+  document.getElementById('btnTbClose').addEventListener('click', () => setWorkspaceMode('design'));
+  document.getElementById('btnTbArm').addEventListener('click', () => {
+    testBench.armed = !testBench.armed;
+    addLog('info', `Test Bench ${testBench.armed ? 'ARMED (Mode 2 Sticks · KINEMATIC_QUASI_STEADY · FRD)' : 'DISARMED'}. Solver badge unchanged.`);
+    syncTbControls();
+  });
+  document.getElementById('btnTbZero').addEventListener('click', () => {
+    testBench.aileron = 0; testBench.elevator = 0; testBench.rudder = 0; testBench.throttle = 0;
+    syncTbControls();
+  });
+
+  // Dual-Mode Rendering Toggle (Tech CAD <-> Studio PBR) + 3 PBR Lighting Presets
+  const toggleRenderMode = () => {
+    renderMode = renderMode === 'tech' ? 'pbr' : 'tech';
+    document.getElementById('stage').classList.toggle('pbr-mode', renderMode === 'pbr');
+    document.getElementById('btnRenderMode').textContent = renderMode === 'pbr' ? '渲染: Studio PBR' : '渲染: 技術著色';
+    document.getElementById('btnRenderMode').classList.toggle('active', renderMode === 'pbr');
+    document.getElementById('btnRenderQuick').classList.toggle('active', renderMode === 'pbr');
+    document.getElementById('selPbrLight').style.display = renderMode === 'pbr' ? 'inline-block' : 'none';
+    addLog('info', `Switched 3D renderer → ${renderMode === 'pbr' ? `Studio PBR (${pbrLightPreset})` : 'Technical CAD Shaded with Edges'}`);
+    updateAll();
+  };
+  document.getElementById('btnRenderMode').addEventListener('click', toggleRenderMode);
+  document.getElementById('btnRenderQuick').addEventListener('click', toggleRenderMode);
+  document.getElementById('selPbrLight').addEventListener('change', e => {
+    pbrLightPreset = e.target.value;
+    addLog('info', `Studio PBR lighting preset → ${pbrLightPreset}`);
+    render3DViewport(latestRes);
+  });
+
+  document.getElementById('btnAnimToggle').addEventListener('click', e => {
+    animEnabled = !animEnabled;
+    e.currentTarget.classList.toggle('active', animEnabled);
+    e.currentTarget.textContent = animEnabled ? '● 動態' : '○ 靜止';
+    if (animEnabled) ensureAnimLoop();
+    else if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+  });
+
+  document.getElementById('btnThreeView').addEventListener('click', openThreeViewModal);
+  document.getElementById('closeThreeViewModal').addEventListener('click', () => document.getElementById('threeViewModal').classList.remove('open'));
+  document.getElementById('btnExportTrans3D').addEventListener('click', exportTransparent3DPng);
+  document.getElementById('btnDownload3ViewSvg').addEventListener('click', () => {
+    const svg = buildThreeViewSvg(latestRes);
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    const a = document.createElement('a'); a.download = `aero200_3view_blueprint.svg`; a.href = url; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  document.getElementById('btnDownload3ViewPng').addEventListener('click', () => {
+    const a = document.createElement('a'); a.download = `aero200_3view_blueprint.png`;
+    a.href = document.getElementById('threeViewCanvas').toDataURL('image/png'); a.click();
+  });
+
+  document.querySelectorAll('[data-sim]').forEach(b => b.addEventListener('click', () => {
+    simMode = b.dataset.sim;
+    document.querySelectorAll('[data-sim]').forEach(x => x.classList.toggle('active', x.dataset.sim === simMode));
+    updateAll();
+  }));
+  document.getElementById('materialSelect').addEventListener('change', e => {
+    state.material = e.target.value; markFastEst(); commitHistory(`切換材料 → ${MATERIALS[state.material].name}`); updateAll();
+  });
+
+  document.getElementById('btnExplode').addEventListener('click', e => {
+    const on = explodeAmount === 0; explodeAmount = on ? 0.65 : 0;
+    e.currentTarget.classList.toggle('active', on);
+    document.getElementById('explodeSliderWrap').style.display = on ? 'flex' : 'none';
+    document.getElementById('explodeRange').value = on ? 65 : 0;
+    render3DViewport(latestRes);
+  });
+  document.getElementById('explodeRange').addEventListener('input', e => { explodeAmount = parseFloat(e.target.value) / 100; render3DViewport(latestRes); });
+  document.getElementById('toolCutaway').addEventListener('click', e => { cutawayActive = !cutawayActive; e.currentTarget.classList.toggle('active', cutawayActive); document.getElementById('cutSliderWrap').style.display = cutawayActive ? 'flex' : 'none'; render3DViewport(latestRes); });
+  document.getElementById('cutRange').addEventListener('input', e => { cutawayX = parseFloat(e.target.value); document.getElementById('cutValTxt').textContent = `X=${cutawayX}`; render3DViewport(latestRes); });
+  document.getElementById('toolPull').addEventListener('click', () => { toolMode = 'pull'; document.getElementById('toolPull').classList.add('active'); document.getElementById('toolSelect').classList.remove('active'); render3DViewport(latestRes); });
+  document.getElementById('toolSelect').addEventListener('click', () => { toolMode = 'select'; document.getElementById('toolSelect').classList.add('active'); document.getElementById('toolPull').classList.remove('active'); render3DViewport(latestRes); });
+  document.querySelectorAll('[data-ov]').forEach(b => b.addEventListener('click', () => { overlays[b.dataset.ov] = !overlays[b.dataset.ov]; b.classList.toggle('active', overlays[b.dataset.ov]); render3DViewport(latestRes); }));
+
+  const vp = document.getElementById('viewport3d');
+  const inlineInp = document.getElementById('handleInlineInput');
+  let inlineHandle = null;
+  vp.addEventListener('dblclick', e => {
+    if (toolMode !== 'pull' || explodeAmount !== 0) return;
+    const hit = handleScreenPts.find(h => Math.hypot(e.clientX - h.x, e.clientY - h.y) <= 14);
+    if (!hit) return;
+    inlineHandle = hit;
+    inlineInp.style.left = `${hit.x + 12}px`; inlineInp.style.top = `${hit.y - 14}px`;
+    inlineInp.style.display = 'block';
+    inlineInp.value = `${state[hit.id]} ${hit.unit}`;
+    inlineInp.focus(); inlineInp.select();
+  });
+  const commitInlineHandle = () => {
+    if (!inlineHandle) return;
+    const hd = inlineHandle; inlineHandle = null; inlineInp.style.display = 'none';
+    const resV = applyParamValue(hd.id, parseSmartValue(inlineInp.value, hd.unit));
+    if (resV.ok) { markFastEst(); commitHistory(`鍵盤精確輸入 ${hd.lbl} → ${resV.value}${hd.unit} [${resV.status}]`); triggerBRepRebuild(`Inline ${hd.id}`); updateAll(); }
+  };
+  inlineInp.addEventListener('keydown', e => { if (e.key === 'Enter') commitInlineHandle(); else if (e.key === 'Escape') { inlineHandle = null; inlineInp.style.display = 'none'; } });
+  inlineInp.addEventListener('blur', commitInlineHandle);
+
+  vp.addEventListener('mousedown', e => {
+    const mx = e.clientX, my = e.clientY;
+    if (toolMode === 'pull' && e.button === 0 && explodeAmount === 0) {
+      const hit = handleScreenPts.find(h => Math.hypot(mx - h.x, my - h.y) <= 13);
+      if (hit) {
+        filletState = 'SKIPPED_DRAGGING';
+        document.getElementById('stage').classList.add('is-dragging-handle');
+        pullState = { active: hit.id, hovered: hit.id, startVal: state[hit.id], startX: mx, startY: my, unit: hit.unit, stepFine: hit.stepFine, lbl: hit.lbl, liveText: `${hit.lbl}: ${state[hit.id]}${hit.unit}` };
+        return;
+      }
+    }
+    if (toolMode === 'select' && e.button === 0) {
+      for (let i = partHitBoxes.length - 1; i >= 0; i--) {
+        const b = partHitBoxes[i]; if (mx >= b.minX && mx <= b.maxX && my >= b.minY && my <= b.maxY) { activeBodyPop = b.part; updateAll(); return; }
+      }
+    }
+    cam.dragging = true; cam.lastX = mx; cam.lastY = my;
+  });
+  window.addEventListener('mousemove', e => {
+    if (pullState.active) {
+      const isAngle = pullState.unit === 'deg';
+      const dx = (e.clientX - pullState.startX) * (isAngle ? 0.22 : 2.2);
+      const dy = (e.clientY - pullState.startY) * (isAngle ? -0.25 : -1.3);
+      let raw = pullState.startVal + (pullState.active === 'dihedral' ? dy : (pullState.active === 'wingletCant' ? dx : (pullState.active === 'wingSpan' ? (dx + dy) : dx)));
+      if (e.shiftKey) raw = Math.round(raw / pullState.stepFine) * pullState.stepFine;
+      else raw = isAngle ? Math.round(raw * 2) / 2 : Math.round(raw);
+      const resV = applyParamValue(pullState.active, raw);
+      if (resV.ok) {
+        const warnTag = resV.status === 'OUT_OF_ENVELOPE_WARN' ? ' ⚠OOB' : '';
+        pullState.liveText = `${pullState.lbl}: ${resV.value}${pullState.unit}${e.shiftKey ? ' [Fine]' : ''}${warnTag}`;
+        markFastEst(); updateAll();
+      }
+      return;
+    }
+    if (cam.dragging) { cam.yaw += (e.clientX - cam.lastX) * 0.0075; cam.pitch = Math.max(-1.55, Math.min(1.56, cam.pitch + (e.clientY - cam.lastY) * 0.0075)); cam.lastX = e.clientX; cam.lastY = e.clientY; render3DViewport(latestRes); return; }
+    if (toolMode === 'pull' && explodeAmount === 0) {
+      const hit = handleScreenPts.find(h => Math.hypot(e.clientX - h.x, e.clientY - h.y) <= 13);
+      const nh = hit ? hit.id : null;
+      if (nh !== pullState.hovered) { pullState.hovered = nh; vp.classList.toggle('pull-hover', Boolean(nh)); render3DViewport(latestRes); }
+    }
+  });
+  window.addEventListener('mouseup', () => {
+    if (pullState.active) {
+      document.getElementById('stage').classList.remove('is-dragging-handle');
+      const k = pullState.active, u = pullState.unit;
+      commitHistory(`3D 拉取 ${pullState.lbl} → ${state[k]}${u}`);
+      triggerBRepRebuild(`Handle ${k}`);
+      pullState.active = null;
+      render3DViewport(latestRes);
+    }
+    cam.dragging = false;
+  });
+  vp.addEventListener('wheel', e => { e.preventDefault(); cam.zoom = Math.max(0.55, Math.min(2.3, cam.zoom * (e.deltaY > 0 ? 0.92 : 1.08))); render3DViewport(latestRes); }, { passive: false });
+
+  const CAM_MAP = { iso:{yaw:-0.62,pitch:0.38,zoom:1.05}, top:{yaw:0,pitch:1.56,zoom:1.05}, side:{yaw:0,pitch:0,zoom:1.1}, front:{yaw:1.57,pitch:0.04,zoom:1.15}, rear:{yaw:-1.57,pitch:0.04,zoom:1.15} };
+  document.querySelectorAll('.vc-btn[data-cam]').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('.vc-btn[data-cam]').forEach(x => x.classList.remove('active')); b.classList.add('active'); Object.assign(cam, CAM_MAP[b.dataset.cam]); render3DViewport(latestRes); }));
+
+  document.querySelectorAll('#rightRail .rail-btn').forEach(b => b.addEventListener('click', () => openDrawerTab(b.dataset.rtab)));
+  document.getElementById('btnOpenAnalyze').addEventListener('click', () => openDrawerTab(activeDockTab));
+  document.querySelectorAll('#dockTabs .dtab').forEach(b => b.addEventListener('click', () => openDrawerTab(b.dataset.dtab)));
+  document.getElementById('btnCloseDrawer').addEventListener('click', () => { document.getElementById('analysisDrawer').classList.remove('open'); document.querySelectorAll('#rightRail .rail-btn').forEach(x => x.classList.remove('active')); });
+
+  const popWin = document.getElementById('popoutWin');
+  document.getElementById('btnPopout').addEventListener('click', () => { popWin.classList.add('open'); document.getElementById('popoutTitle').textContent = `副螢幕獨立視窗 — ${document.querySelector('#dockTabs .dtab.active').textContent}`; renderDockPane(latestRes); });
+  document.getElementById('btnClosePopout').addEventListener('click', () => popWin.classList.remove('open'));
+  document.getElementById('popoutHdr').addEventListener('mousedown', e => { const sx = e.clientX - popWin.offsetLeft, sy = e.clientY - popWin.offsetTop; const mv = ev => { popWin.style.left = `${ev.clientX - sx}px`; popWin.style.top = `${ev.clientY - sy}px`; }; const up = () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); }; window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up); });
+
+  document.getElementById('btnUndo').addEventListener('click', () => jumpHistory(historyIdx - 1));
+  document.getElementById('btnRedo').addEventListener('click', () => jumpHistory(historyIdx + 1));
+  document.getElementById('btnHistory').addEventListener('click', () => document.getElementById('historyPop').classList.toggle('open'));
+  document.getElementById('btnCloseHist').addEventListener('click', () => document.getElementById('historyPop').classList.remove('open'));
+  document.getElementById('btnFxModal').addEventListener('click', openFxModal);
+  document.getElementById('closeFxModal').addEventListener('click', () => document.getElementById('fxModal').classList.remove('open'));
+  document.getElementById('closeAuditModal').addEventListener('click', () => document.getElementById('auditModal').classList.remove('open'));
+  document.getElementById('btnRunSolver').addEventListener('click', startSolver);
+  document.getElementById('btnCancelSolve').addEventListener('click', cancelSolver);
+  document.getElementById('btnSimError').addEventListener('click', simulateFailFast);
+  document.getElementById('btnDismissFail').addEventListener('click', () => { document.getElementById('failFastBanner').classList.remove('visible'); document.getElementById('workerDot').className = 'sdot'; document.getElementById('workerText').textContent = 'Idle · 11% CPU · 1.2GB'; });
+  document.getElementById('btnToggleConsole').addEventListener('click', () => document.getElementById('consolePop').classList.toggle('open'));
+  document.getElementById('btnCloseConsole').addEventListener('click', () => document.getElementById('consolePop').classList.remove('open'));
+  document.getElementById('btnClearLogs').addEventListener('click', () => { logs = []; renderConsole(); });
+  document.querySelectorAll('[data-ctab]').forEach(b => b.addEventListener('click', () => { activeConsoleTab = b.dataset.ctab; document.querySelectorAll('[data-ctab]').forEach(x => x.classList.toggle('active', x.dataset.ctab === activeConsoleTab)); renderConsole(); }));
+
+  function openPrintPreview() {
+    const m = activeDockTab === 'cg' ? 'cg' : (activeDockTab === 'mdo' ? mdoSubMode : 'polars');
+    drawChart(document.getElementById('printCanvas'), latestRes, m, true);
+    document.getElementById('printCaption').textContent = `Fig. 1. Aero-200 Trainer (${state.airfoil}, AR=${latestRes.AR.toFixed(2)}, f₁=${latestRes.modalFreqHz.toFixed(1)}Hz) — Publication Export.`;
+    document.getElementById('printModal').classList.add('open');
+  }
+  document.getElementById('btnPrintPreview').addEventListener('click', openPrintPreview);
+  document.getElementById('closePrintModal').addEventListener('click', () => document.getElementById('printModal').classList.remove('open'));
+  document.getElementById('btnDownloadPng').addEventListener('click', () => {
+    const m = activeDockTab === 'cg' ? 'cg' : (activeDockTab === 'mdo' ? mdoSubMode : 'polars');
+    const off = document.createElement('canvas'); off.width = 2400; off.height = 1200;
+    const octx = off.getContext('2d'); octx.scale(2400/760, 1200/380);
+    const tmp = { getContext: () => octx, width: 760, height: 380 };
+    drawChart(tmp, latestRes, m, true);
+    const a = document.createElement('a'); a.download = `aero200_${activeDockTab}_300dpi.png`; a.href = off.toDataURL('image/png'); a.click();
+  });
+  document.getElementById('btnDownloadSvg').addEventListener('click', () => {
+    const m = activeDockTab === 'cg' ? 'cg' : (activeDockTab === 'mdo' ? mdoSubMode : 'polars');
+    const svg = buildChartSvg(latestRes, m);
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    const a = document.createElement('a'); a.download = `aero200_${activeDockTab}.svg`; a.href = url; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  const CMDS = [
+    { l: '◈ 切換工作區模式：Design（極簡建模）', k: 'Design', r: () => setWorkspaceMode('design') },
+    { l: '◈ 切換工作區模式：Analyze（工程分析）', k: 'Analyze', r: () => setWorkspaceMode('analyze') },
+    { l: '◈ 切換工作區模式：Bench（Mode 2 除錯）', k: 'Bench', r: () => setWorkspaceMode('bench') },
+    { l: '✦ 切換 3D 渲染模式 (技術著色 ↔ Studio PBR)', k: 'PBR', r: toggleRenderMode },
+    { l: '⊞ 開啟白底工程三視圖 (帶 mm 標註)', k: '3View', r: openThreeViewModal },
+    { l: '◫ 匯出透明去背 3D 渲染 PNG', k: 'PNG', r: exportTransparent3DPng },
+    { l: '≡ 切換透視內部翼肋與主梁結構', k: 'Ribs', r: () => document.querySelector('[data-ov="ribs"]').click() },
+    { l: '◎ 切換 Explode 爆炸視圖', k: 'Explode', r: () => document.getElementById('btnExplode').click() },
+    { l: '▶ 執行 Thick-Panel 求解', k: 'Solve', r: startSolver },
+    { l: 'fx 開啟全域變數表與 .dat 翼型匯入', k: 'fx', r: openFxModal }
+  ];
+  function renderCmds(q = '') {
+    const m = CMDS.filter(c => c.l.toLowerCase().includes(q.toLowerCase()) || c.k.toLowerCase().includes(q.toLowerCase()));
+    const el = document.getElementById('cmdList');
+    el.innerHTML = m.length ? m.map((c, i) => `<button class="cmd-item" data-i="${i}"><span>${c.l}</span><span class="kbd">${c.k}</span></button>`).join('') : `<div style="padding:12px; text-align:center; font-size:11.5px; color:var(--text-muted);">無符合指令</div>`;
+    el.querySelectorAll('.cmd-item').forEach((b, i) => b.addEventListener('click', () => { document.getElementById('cmdModal').classList.remove('open'); m[i].r(); }));
+  }
+  const openCmd = () => { document.getElementById('cmdModal').classList.add('open'); const i = document.getElementById('cmdInput'); i.value = ''; renderCmds(''); i.focus(); };
+  document.getElementById('btnCmd').addEventListener('click', openCmd);
+  document.getElementById('cmdInput').addEventListener('input', e => renderCmds(e.target.value));
+  document.querySelectorAll('.modal-backdrop').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));
+
+  window.addEventListener('keydown', e => {
+    const tag = document.activeElement ? document.activeElement.tagName : '';
+    const inInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    const k = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && k === 'k') { e.preventDefault(); openCmd(); }
+    else if (!inInput && (e.ctrlKey || e.metaKey) && k === 'z' && e.shiftKey) { e.preventDefault(); jumpHistory(historyIdx + 1); }
+    else if (!inInput && (e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); jumpHistory(historyIdx - 1); }
+    else if (!inInput && (e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); jumpHistory(historyIdx + 1); }
+    else if (e.key === 'Escape') { document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open')); document.getElementById('historyPop').classList.remove('open'); }
+  });
+  window.addEventListener('resize', () => updateAll());
+
+  // Init
+  buildPareto();
+  addLog('info', 'Vortra 3.6 initialized (Double-Sided Airfoil Loft + Selig .dat Parser + XSS/Bounds Hardened + Vector SVG Export).');
+  evoLog.push({ ts: nowTime(), msg: '載入基準設計 Aero-200 Trainer (v2.4-baseline)' });
+  updateHistoryUI();
+  renderConsole();
+  updateAll();
+  ensureAnimLoop();
+})();
+</script>
+</body>
+</html>

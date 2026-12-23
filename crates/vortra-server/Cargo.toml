@@ -1,0 +1,28 @@
+[package]
+name = "vortra-server"
+version.workspace = true
+edition.workspace = true
+license = "GPL-3.0-or-later"
+description = "Localhost-only (127.0.0.1) orchestration server, SQLite WAL + CAS store, and Win32 Job Object sandbox for Vortra."
+
+[dependencies]
+vortra-core = { path = "../vortra-core" }
+axum = "0.8"
+tokio = { version = "1", features = ["full"] }
+tower-http = { version = "0.6", features = ["cors"] }
+rusqlite = { version = "0.33", features = ["bundled"] }
+sha2 = "0.10"
+tempfile = "3"
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
+] }

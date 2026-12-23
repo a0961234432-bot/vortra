@@ -1,0 +1,33 @@
+# Build artifacts
+/target/
+**/target/
+/apps/web/node_modules/
+/apps/web/dist/
+/apps/web/*.tsbuildinfo
+
+# Native C++ / OCCT local builds & bundled runtime DLLs
+/workers/brep-occt/build/
+/workers/brep-occt/bin/
+/workers/brep-ocp-fallback/.venv/
+
+# Local runtime data & databases
+/.vortra-data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+
+# Secrets, private spreadsheets & local configs
+.env
+.env.*
+*.pem
+*.key
+id_rsa*
+*.xlsx
+*.xls
+
+# OS / Editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
