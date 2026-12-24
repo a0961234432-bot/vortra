@@ -16,6 +16,7 @@ pub enum SandboxError {
     Serialize(serde_json::Error),
     #[error("Failed to spawn worker subprocess: {0}")]
     Spawn(std::io::Error),
+    #[cfg(windows)]
     #[error("Win32 Job Object error during {op}: code {code}")]
     JobObject { op: &'static str, code: u32 },
     #[error("Worker timed out after {0:?}")]
